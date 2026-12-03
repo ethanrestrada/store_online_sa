@@ -1,0 +1,18 @@
+.sucursal-modal-content {
+  padding: 1rem;
+}
+
+.sucursal-modal-content > * {
+  width: 100%;
+}
+
+.btn-guardar-sucursal {
+  margin-top: 1rem;
+  background-color: #2a5481;
+  color: #fff;
+  width: 100%;
+  border: none;
+  padding: 0.5rem;
+  font-size: 15px;
+  cursor: pointer;
+}

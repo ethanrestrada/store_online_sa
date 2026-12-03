@@ -1,0 +1,111 @@
+.collection-table {
+  max-width: 100%;
+  position: relative;
+  overflow-x: scroll;
+}
+
+.collection-table table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 15px;
+}
+
+.collection-object-name {
+  display: -webkit-box;
+  line-clamp: 2;
+  -webkit-line-clamp: 2;
+  -webkit-box-orient: vertical;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  word-break: break-word;
+  white-space: normal;
+  max-width: 200px;
+}
+
+.collection-table table th {
+  text-align: left;
+}
+
+.collection-table table th,
+.collection-table table td {
+  min-width: max-content;
+  padding: 1rem;
+}
+
+.collection-table table tbody tr {
+  box-shadow: 0 2px 2px rgba(0, 0, 0, 0.1);
+}
+
+.collection-table table .collection-object-info {
+  display: flex;
+  align-items: center;
+  width: max-content;
+}
+
+.collection-object-img {
+  width: 60px;
+  max-width: 60px;
+  height: 60px;
+  object-fit: scale-down;
+  margin-right: 15px;
+}
+
+.collection-object-subtitle {
+  font-size: 14px;
+}
+
+.collection-object-actions {
+  text-align: center;
+  position: relative;
+}
+
+.collection-object-actions .points-icon {
+  cursor: pointer;
+}
+
+.row-actions {
+  position: absolute;
+  display: flex;
+  flex-direction: column;
+  right: 25%;
+  z-index: 99;
+  user-select: none;
+  box-shadow: 0 2px 8px 2px rgba(0, 0, 0, 0.1);
+  border-radius: 5px;
+}
+
+.row-actions button {
+  /* height: 25px; */
+  border: none;
+  background-color: #fff;
+  color: #000;
+  cursor: pointer;
+  padding: 10px 20px;
+  text-align: left;
+  min-width: max-content;
+}
+
+.row-actions button:hover {
+  color: #fff;
+  background-color: #2a5481;
+}
+
+@media screen and (min-width: 1200px) {
+  .collection-table table tbody td span {
+    display: -webkit-box;
+    line-clamp: 2;
+    -webkit-line-clamp: 2;
+    -webkit-box-orient: vertical;
+    overflow: hidden;
+    text-overflow: ellipsis;
+    word-break: break-word;
+    white-space: normal;
+    max-width: 200px;
+  }
+}
+
+@media screen and (min-width: 1400px) {
+  .collection-table {
+    overflow-x: auto;
+  }
+}

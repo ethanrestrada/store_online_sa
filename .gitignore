@@ -13,8 +13,6 @@
 *.userprefs
 *.suo
 
-docs/
-
 ## Configuration & Sensitive files
 appsettings.Development.json
 appsettings.Production.json
@@ -28,3 +26,12 @@ appsettings.Local.json
 [Tt]emp/
 .DS_Store
 Thumbs.db
+
+## Frontend workspaces
+node_modules/
+dist/
+.env
+.env.*
+!.env.example
+*.local
+.legacy-git/

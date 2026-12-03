@@ -1,0 +1,35 @@
+.header-dropdown {
+  background: #fff;
+  position: fixed;
+  z-index: 999;
+  left: 20%;
+  max-height: 250px;
+  overflow-y: scroll;
+  padding: 0 1rem;
+  display: none !important;
+  list-style: none;
+}
+
+.header-dropdown.is-visible {
+  display: block !important;
+}
+
+.header-dropdown li {
+  display: block;
+  line-height: 50px;
+  background: #fff;
+}
+
+.header-dropdown li:hover {
+  background-color: #ddd;
+}
+
+.header-dropdown li a {
+  color: #000;
+  text-decoration: none;
+  padding-left: 1rem;
+}
+
+.header-dropdown {
+  display: block;
+}

@@ -1,0 +1,70 @@
+.collection-filters {
+  background-color: #fff;
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+}
+
+.price-filter {
+  order: 0;
+  width: 100%;
+  padding-top: 2.5rem;
+}
+
+.active-filters {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  order: 2;
+  margin-top: 1rem;
+}
+
+.filter-tag {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  background-color: white;
+  border: 1px solid #d1d5db;
+  border-radius: 8px;
+  padding: 8px 16px;
+  font-size: 0.875rem;
+  font-weight: 600;
+  color: #374151;
+  height: 40px;
+  min-width: 120px;
+  cursor: pointer;
+}
+
+.filter-tag button {
+  border: none;
+}
+
+.quick-filter {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  justify-content: end;
+  user-select: none;
+  padding-right: 2px;
+  order: 1;
+}
+
+@media screen and (min-width: 1400px) {
+  .price-filter {
+    order: 0;
+    width: 20%;
+    padding-top: unset;
+  }
+
+  .active-filters {
+    order: 1;
+    width: 45%;
+    padding-left: 10px;
+  }
+
+  .quick-filter {
+    order: 2;
+    width: 35%;
+  }
+}

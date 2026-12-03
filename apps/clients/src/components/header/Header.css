@@ -1,0 +1,228 @@
+header {
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100%;
+  min-height: max-content;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  border-bottom: 1px solid #ddd;
+  z-index: 99999;
+  user-select: none;
+}
+
+.header-main {
+  flex-wrap: wrap;
+  width: 100%;
+  min-height: 80px;
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  background-color: #fff;
+}
+
+.header-logo,
+.header-user {
+  order: 0;
+}
+
+.header-nav {
+  width: 100%;
+  order: 2;
+  position: relative;
+  /* height: 10px; */
+  /* height: max-content; */
+}
+
+/* LOGO */
+.header-logo {
+  width: 60%;
+  height: inherit;
+  display: flex;
+  align-items: center;
+  padding-left: 1rem;
+}
+
+.header-logo img {
+  width: 100%;
+  height: 100%;
+  object-fit: cover;
+  transform: scale(0.7);
+}
+
+.header-logo .bars-icon {
+  font-size: 20px;
+  cursor: pointer;
+}
+
+/* CATEGORIAS */
+
+.header-categories {
+  display: none;
+}
+
+.header-categories button {
+  background-color: #f7f7f7;
+  border: none;
+  padding: 1rem;
+  cursor: pointer;
+  border-radius: 8px;
+}
+
+.header-categories button span {
+  margin-left: 0.5rem;
+  color: #383838;
+}
+
+.btn-mi-cuenta {
+  border: none;
+  background-color: transparent;
+  font-size: 18px;
+  color: #2a5481;
+  cursor: pointer;
+}
+
+/* BUSQUEDA */
+
+.header-search {
+  order: 1;
+  width: 100%;
+  background-color: #fff;
+  padding-bottom: 1rem;
+}
+
+.search-input-container {
+  margin: 0 auto;
+  position: relative;
+  width: 80%;
+}
+
+.header-search .loop-icon {
+  position: absolute;
+  top: 50%;
+  right: 20px;
+  transform: translateY(-50%);
+  color: #2a5481;
+  font-size: 18px;
+  cursor: pointer;
+}
+
+.header-search input[type="text"] {
+  border: thin solid #dedede;
+  border-radius: 0 0.25rem 0.25rem 0;
+  padding: 10px;
+  padding-right: 50px;
+  outline: none;
+  display: block;
+  width: 100%;
+  font-size: 1rem;
+  line-height: 1;
+  background-color: transparent;
+}
+
+/* CUENTA */
+.header-user {
+  display: flex;
+  justify-content: space-around;
+  align-items: center;
+  padding-left: 1rem;
+  width: 30%;
+}
+
+.user-account a {
+  text-decoration: none;
+  font-size: 18px;
+}
+
+.user-account a span {
+  display: none;
+}
+
+.user-account .user-icon {
+  margin-right: 0.5rem;
+}
+
+/* CARRITO */
+.user-cart button {
+  background-color: transparent;
+  border: none;
+  cursor: pointer;
+}
+
+button .cart-icon {
+  color: #2a5481;
+  font-size: 24px;
+}
+
+@media screen and (min-width: 550px) {
+  .header-logo {
+    width: 40%;
+  }
+
+  .header-logo img {
+    transform: scale(0.8);
+  }
+}
+
+@media screen and (min-width: 720px) {
+  .header-logo {
+    width: 30%;
+  }
+}
+
+@media screen and (min-width: 920px) {
+  /* LOGO */
+  .header-logo {
+    width: 22%;
+  }
+
+  .header-logo img {
+    transform: scale(0.7);
+  }
+
+  .header-logo .bars-icon {
+    display: none;
+  }
+
+  /* BUSQUEDA */
+  .header-search {
+    order: 0;
+    width: 30%;
+    padding-bottom: 0;
+  }
+
+  .search-input-container {
+    width: 100%;
+  }
+  /* CATEGORIAS */
+
+  .header-categories {
+    display: block;
+  }
+
+  /* CUENTA */
+  .header-user {
+    justify-content: space-between;
+    padding-right: 1rem;
+    width: 25%;
+  }
+
+  .user-account a span {
+    display: inline-block;
+  }
+
+  nav {
+    display: flex;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  .header-logo {
+    width: 18%;
+  }
+
+  .header-user {
+    justify-content: space-around;
+  }
+}

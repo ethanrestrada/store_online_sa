@@ -1,0 +1,233 @@
+.object-form {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 1rem;
+}
+
+.object-form-main,
+.object-form-header {
+  padding-top: 2rem;
+  width: 92%;
+}
+
+/* HEADER */
+
+.object-form-header {
+  padding: 1rem;
+}
+
+.object-form-header h1 {
+  font-size: 24px;
+}
+
+.object-form-header a {
+  text-decoration: none;
+  color: #000;
+}
+
+/* MAIN CONTENT */
+
+.object-form-main {
+  display: flex;
+  margin-top: 1rem;
+  gap: 20px;
+  flex-wrap: wrap;
+}
+
+/* IMAGEN */
+
+.form-main-img {
+  order: 0;
+  width: 100%;
+  height: fit-content;
+  display: flex;
+  /* flex-direction: column; */
+  padding: 1rem;
+}
+
+.form-main-img .img-container {
+  width: 50%;
+}
+
+.form-main-img .img-actions {
+  display: flex;
+  flex-direction: column;
+  justify-content: center;
+}
+
+.form-main-img img {
+  width: 100%;
+  height: 100%;
+  object-fit: scale-down;
+}
+
+.form-main-img .image-preview {
+  width: 100%;
+  height: 200px;
+  margin-top: 0.5rem;
+}
+
+.form-main-img button {
+  border: none;
+  text-align: left;
+}
+
+.image-add-btn {
+  padding: 0.5rem;
+  background-color: #2a5481;
+  color: #fff;
+  font-size: 15px;
+  margin-top: 1rem;
+  cursor: pointer;
+}
+
+.upload-icon {
+  margin-right: 8px;
+}
+
+.valid-img-extension {
+  font-size: 13px;
+  margin-top: 0.5rem;
+}
+
+.image-delete-btn {
+  margin-top: 0.5rem;
+  background-color: transparent;
+  text-decoration: underline;
+  max-width: fit-content;
+  color: #097cfe;
+}
+
+.image-delete-btn span {
+  cursor: pointer;
+}
+
+/* FORMULARIO */
+
+.form-main-form {
+  order: 1;
+  width: 100%;
+  /* border: 1px solid red; */
+}
+
+.form-main-form form {
+  padding: 2.5rem;
+  padding-bottom: 3rem;
+  overflow: visible !important;
+  display: flex;
+  flex-direction: column;
+}
+
+.form-row {
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  gap: 20px;
+}
+
+.controls {
+  transform: scale(0.9);
+}
+
+.form-row.alone > * {
+  width: 100%;
+}
+
+.form-row-select .select-label {
+  margin-bottom: 8px;
+  display: block;
+}
+
+.form-row-select .select-error {
+  display: inline-block;
+  margin-top: 5px;
+  color: #f50808;
+}
+
+.form-save {
+  border-top: 1px solid #b4b4b4;
+  padding: 1rem;
+  width: 90%;
+  margin: 0 auto;
+  /* order: 0; */
+}
+
+.form-save span {
+  font-size: 18px;
+  font-weight: bolder;
+}
+
+.form-save button {
+  margin-top: 1rem;
+  width: 100%;
+  background-color: #2a5481;
+  padding: 0.5rem;
+  color: #fff;
+  cursor: pointer;
+  font-size: 16px;
+}
+
+.save-icon {
+  margin-right: 10px;
+}
+
+@media screen and (max-width: 600px) {
+  .form-main-img {
+    flex-direction: column;
+  }
+
+  .form-main-img .img-container {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 768px) {
+  .controls {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .form-row {
+    flex-direction: row;
+  }
+
+  .form-row.alone {
+    width: 100%;
+  }
+
+  .form-row > * {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  .object-form-main {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    padding-top: 0;
+  }
+
+  .form-main-form {
+    order: 0;
+    width: 75%;
+  }
+
+  .form-main-img {
+    order: 1;
+    width: 25%;
+    flex-direction: column;
+  }
+
+  .form-main-img .img-container {
+    width: 100%;
+  }
+
+  .form-row {
+    width: 48%;
+  }
+}

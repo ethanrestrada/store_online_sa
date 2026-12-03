@@ -1,0 +1,163 @@
+.venta-form {
+  width: 100%;
+  display: flex;
+  align-items: center;
+  flex-direction: column;
+  padding: 1rem;
+  /* padding-bottom: 20rem; */
+}
+
+.object-form-main,
+.object-form-header {
+  padding-top: 2rem;
+  width: 92%;
+  /* border: 1px dashed rebeccapurple; */
+}
+
+.object-form-main {
+  display: flex;
+  margin-top: 1rem;
+  gap: 20px;
+  flex-wrap: wrap;
+  /* border: 1px solid red; */
+}
+
+.form-title {
+  text-align: left;
+  width: 100%;
+}
+
+.venta-main-form {
+  order: 1;
+  width: 100%;
+  /* border: 1px solid royalblue; */
+}
+
+.venta-main-form form {
+  padding: 2.5rem;
+  padding-bottom: 3rem;
+  overflow: visible !important;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  /* border: 1px solid green; */
+  width: 100%;
+}
+
+.venta-controls .form-row {
+  width: 100%;
+  height: auto;
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  gap: 0;
+  margin-bottom: 1rem;
+}
+
+.venta-controls,
+.producto-detalle {
+  transform: scale(0.9);
+  /* border: 1px solid red; */
+  width: 100%;
+}
+
+.venta-controls .form-row .form-control {
+  margin-bottom: unset;
+}
+
+.venta-controls .form-row .form-control:first-child {
+  margin-bottom: 1rem;
+}
+
+.venta-controls .form-row.alone > * {
+  width: 100%;
+}
+
+.venta-controls .form-row > * {
+  width: 100%;
+}
+
+.venta-controls .form-row-select .select-label {
+  margin-bottom: 8px;
+  display: block;
+}
+
+/* BUSCAR CLIENTE */
+
+.venta-buscar-item {
+  width: 90%;
+  /* border: 1px solid red; */
+  margin-bottom: 1rem;
+}
+
+.venta-buscar-item > * {
+  margin: 0 auto;
+  width: 90%;
+}
+
+.venta-buscar-item .producto-detalle {
+  width: 100%;
+}
+
+.btn-agregar-producto {
+  /* order: 1; */
+  border: none;
+  padding: 0.6rem;
+  background-color: #2a5481;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-top: 1rem;
+  width: 100%;
+  font-size: 16px;
+}
+
+.venta-main-form form .form-table,
+.venta-main-form form .form-table-options,
+.venta-main-form form .table-option-save,
+.venta-main-form form .table-wrapper {
+  width: 100%;
+  /* border: 1px solid red; */
+}
+
+.venta-controls .form-row > * {
+  width: 100%;
+}
+
+@media screen and (min-width: 768px) {
+  .venta-controls {
+    display: flex;
+    flex-direction: row;
+    justify-content: space-between;
+    flex-wrap: wrap;
+  }
+
+  .venta-controls .form-row {
+    flex-direction: row;
+  }
+
+  .venta-controls .form-row.alone {
+    width: 100%;
+  }
+}
+
+@media screen and (min-width: 1200px) {
+  .object-form-main {
+    flex-direction: row;
+    flex-wrap: nowrap;
+    padding-top: 0;
+  }
+
+  .venta-main-form {
+    order: 0;
+  }
+
+  .venta-controls .form-row {
+    flex-direction: row;
+    gap: 20px;
+  }
+
+  .venta-controls .form-row > * {
+    width: 48%;
+  }
+}

@@ -1,0 +1,25 @@
+.not-found {
+  width: 100%;
+  min-height: inherit;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+}
+
+.nf-icon {
+  font-size: 50px;
+}
+
+.not-found-message {
+  margin-left: 1rem;
+}
+
+@media screen and (max-width: 400px) {
+  .not-found {
+    flex-direction: column;
+  }
+
+  .nf-icon {
+    margin-bottom: 2rem;
+  }
+}

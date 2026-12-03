@@ -1,0 +1,146 @@
+.producto-view {
+  gap: 2rem;
+  width: 100%;
+  padding: 5rem 0;
+  font-family: Arial, sans-serif;
+}
+
+.view-container {
+  display: flex;
+  justify-content: center;
+  width: 80%;
+  margin: 0 auto;
+}
+
+.product-view-left,
+.product-view-right {
+  width: 50%;
+  /* border: 1px solid red; */
+}
+
+.product-view-left img {
+  /* border: 1px solid red; */
+  width: 500px;
+  height: 500px;
+  max-width: 100%;
+  object-fit: scale-down;
+  margin: 0 auto;
+  display: block;
+}
+
+.btn-back {
+  text-align: left;
+  border: none;
+  background-color: transparent;
+  font-size: 16px;
+  cursor: pointer;
+}
+
+/* .btn-back:hover {
+  text-decoration: underline;
+} */
+
+.view-recomendados {
+  width: 80%;
+  margin: 0 auto;
+}
+
+/* CONTENIDO */
+
+.product-view-right {
+  display: flex;
+  flex-direction: column;
+  /* justify-content: center; */
+}
+
+.product-view-right > * {
+  margin-bottom: 10px;
+}
+
+.product-brand {
+  font-size: 22px;
+}
+
+.product-name {
+  font-size: 40px;
+}
+
+.producto-view-price {
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.price {
+  font-weight: bold;
+  color: #2a5481;
+  font-size: 22px;
+}
+
+.price.ofertado {
+  text-decoration: line-through;
+  color: #979595;
+}
+
+.price-offer-tag {
+  background-color: #ddd;
+  padding: 5px;
+  border-radius: 10px;
+  font-size: 14px;
+  font-weight: 700;
+}
+
+.price-offer {
+  color: #2a5481;
+  font-weight: bold;
+  margin-left: 2rem;
+  font-size: 22px;
+}
+
+.product-view-stock {
+  padding: 10px 0;
+}
+
+.product-view-stock p {
+  display: flex;
+  align-items: center;
+}
+
+.store-icon {
+  /* display: block; */
+  margin-right: 0.8rem;
+  font-size: 25px;
+  color: #2a5481;
+}
+
+.product-view-stock p span {
+  font-size: 18px;
+}
+
+.product-description span {
+  font-size: 18px;
+  font-weight: 600;
+}
+
+.btn-add-cart {
+  margin-top: 1rem;
+  background-color: #2a5481;
+  color: #fff;
+  width: 100%;
+  border: none;
+  padding: 0.5rem;
+  font-size: 15px;
+  cursor: pointer;
+}
+
+@media screen and (max-width: 1200px) {
+  .view-container {
+    flex-direction: column;
+  }
+
+  .product-view-left,
+  .product-view-right {
+    width: 100%;
+    /* border: 1px solid red; */
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "name": "@store/ui",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./src/index.js",
+    "./loader.css": "./src/Loader.css"
+  },
+  "sideEffects": ["**/*.css"],
+  "peerDependencies": { "react": "^19.1.1" }
+}

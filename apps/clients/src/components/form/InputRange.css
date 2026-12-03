@@ -1,0 +1,77 @@
+.wrapper {
+  width: 100%;
+  background: #fff;
+  border-radius: 10px;
+  padding: 0.5rem 1rem;
+}
+
+.range-title {
+  display: block;
+  margin-bottom: 1rem;
+}
+
+.price-input {
+  display: flex;
+  justify-content: space-between;
+  margin: 20px 0;
+}
+
+.price-input .field {
+  display: flex;
+  align-items: center;
+  gap: 5px;
+  font-size: 13px;
+}
+
+.price-input .field span span {
+  font-weight: 550;
+}
+
+.price-input input {
+  width: 80px;
+  text-align: center;
+  border: 1px solid #ccc;
+  border-radius: 5px;
+  padding: 5px;
+  display: none;
+}
+
+.slider {
+  height: 5px;
+  background: #ddd;
+  border-radius: 5px;
+  position: relative;
+}
+
+.slider .progress {
+  position: absolute;
+  height: 100%;
+  background: #17a2b8;
+  border-radius: 5px;
+  left: 25%;
+  right: 25%;
+}
+
+.range-input {
+  position: relative;
+}
+
+.range-input input {
+  position: absolute;
+  width: 100%;
+  top: -5px;
+  height: 5px;
+  background: none;
+  pointer-events: none;
+  appearance: none;
+}
+
+.range-input input[type="range"]::-webkit-slider-thumb {
+  pointer-events: auto;
+  appearance: none;
+  width: 17px;
+  height: 17px;
+  background: #17a2b8;
+  border-radius: 50%;
+  cursor: pointer;
+}

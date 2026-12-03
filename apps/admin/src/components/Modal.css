@@ -1,0 +1,63 @@
+.modal {
+  position: fixed;
+  top: 1rem;
+  left: 50%;
+  z-index: 999;
+  background: #fff;
+  box-shadow: 0 4px 8px rgba(0, 0, 0, 0.15);
+  border-radius: 10px;
+  min-width: 250px;
+  max-width: 400px;
+  animation: slideDown 0.3s forwards;
+}
+
+.modal-header {
+  border-bottom: 1px solid #ddd;
+  font-weight: bold;
+  font-size: 18px;
+}
+
+.modal-footer {
+  border-top: 1px solid #ddd;
+  display: flex;
+  justify-content: end;
+}
+
+.modal-footer button {
+  padding: 0.5rem 0.75rem !important;
+  cursor: pointer;
+}
+
+.modal > * {
+  padding: 1rem;
+}
+
+.modal.cerrar {
+  animation: slideUp 0.3s forwards;
+}
+
+.modal-footer button:nth-child(2) {
+  margin-left: 0.5rem;
+}
+
+@keyframes slideUp {
+  from {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(-50%) translateY(-200px);
+    opacity: 0;
+  }
+}
+
+@keyframes slideDown {
+  from {
+    transform: translateX(-50%) translateY(-200px);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(-50%) translateY(0);
+    opacity: 1;
+  }
+}

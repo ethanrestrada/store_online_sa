@@ -1,0 +1,33 @@
+{
+  "name": "store-online-frontends",
+  "private": true,
+  "version": "0.0.0",
+  "type": "module",
+  "workspaces": [
+    "admin",
+    "clients",
+    "packages/*"
+  ],
+  "engines": {
+    "node": "^20.19.0 || >=22.12.0"
+  },
+  "scripts": {
+    "dev:admin": "npm run dev --workspace=store-online-admin --",
+    "dev:clients": "npm run dev --workspace=store-online-clients --",
+    "build": "npm run build --workspaces --if-present",
+    "build:admin": "npm run build --workspace=store-online-admin",
+    "build:clients": "npm run build --workspace=store-online-clients",
+    "preview:admin": "npm run preview --workspace=store-online-admin --",
+    "preview:clients": "npm run preview --workspace=store-online-clients --",
+    "lint": "npm run lint:shared && npm run lint --workspaces --if-present",
+    "lint:shared": "eslint packages",
+    "test": "node --test packages/auth/test/*.test.js packages/utils/test/*.test.js"
+  },
+  "devDependencies": {
+    "@eslint/js": "^9.36.0",
+    "eslint": "^9.36.0",
+    "eslint-plugin-react-hooks": "^5.2.0",
+    "eslint-plugin-react-refresh": "^0.4.22",
+    "globals": "^16.4.0"
+  }
+}

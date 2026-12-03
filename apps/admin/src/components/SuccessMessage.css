@@ -1,0 +1,47 @@
+.success-message {
+  position: fixed;
+  right: 1rem;
+  bottom: 1rem;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.2);
+  padding: 3%;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  background-color: #fff;
+  animation: slideIn 0.4s ease-out forwards;
+}
+
+.success-message-icon {
+  color: #00b115;
+  font-size: 34px;
+}
+
+.success-message span {
+  margin-left: 10px;
+}
+
+.success-message.cerrar {
+  animation: slideOut 0.3s forwards;
+}
+
+@keyframes slideIn {
+  from {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+  to {
+    transform: translateX(0);
+    opacity: 1;
+  }
+}
+
+@keyframes slideOut {
+  from {
+    transform: translateX(0);
+    opacity: 1;
+  }
+  to {
+    transform: translateX(100%);
+    opacity: 0;
+  }
+}

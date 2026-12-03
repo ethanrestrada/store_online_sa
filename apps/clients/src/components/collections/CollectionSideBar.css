@@ -1,0 +1,73 @@
+.collection-side-bar {
+  width: 100%;
+  height: inherit;
+  background-color: #fff;
+  padding: 1rem;
+  order: 0;
+}
+
+.side-marca h3,
+.side-categorias h3 {
+  margin-bottom: 1rem;
+}
+
+.side-marca {
+  width: 100%;
+  margin-bottom: 2rem;
+}
+
+.side-marca ul,
+.side-categorias ul {
+  width: 100%;
+  display: flex;
+  flex-wrap: wrap;
+  gap: 16px;
+  padding: 16px;
+}
+
+.checkbox-container {
+  display: flex;
+  align-items: center;
+  margin-bottom: 0.7rem;
+}
+
+.checkbox-container label {
+  cursor: pointer;
+  display: flex;
+}
+
+.checkbox-container input[type="checkbox"] {
+  cursor: pointer;
+  opacity: 0;
+  position: absolute;
+}
+
+.checkbox-container label::before {
+  content: "";
+  width: 1em;
+  height: 1em;
+  border-radius: 0.15em;
+  margin-right: 0.5em;
+  border: 0.05em solid black;
+}
+
+.checkbox-container label:hover::before,
+.checkbox-container input[type="checkbox"]:hover + label::before {
+  background-color: #2a5481;
+}
+
+.checkbox-container input[type="checkbox"]:checked + label::before {
+  content: "\2713";
+  background-color: #2a5481;
+  display: flex;
+  justify-content: center;
+  align-items: center;
+  color: white;
+}
+
+@media screen and (min-width: 1200px) {
+  .side-marca ul,
+  .side-categorias ul {
+    flex-direction: column;
+  }
+}

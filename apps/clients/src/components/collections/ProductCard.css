@@ -1,0 +1,69 @@
+.card {
+  transition: transform 0.3s ease-in-out;
+  width: 250px;
+  padding: 1rem;
+  cursor: pointer;
+  background-color: #fff;
+  display: flex;
+  flex-direction: column;
+  position: relative;
+}
+
+.card:hover {
+  transform: translateY(-10px);
+}
+
+.card-promo-label {
+  position: absolute;
+  background-color: #2a5481;
+  color: #fff;
+  padding: 5px 8px;
+  border-radius: 30%;
+}
+
+.card-price {
+  width: 100%;
+  display: flex;
+  justify-content: space-between;
+  padding: 10px 0;
+}
+
+.card-normal-price.ofertado {
+  text-decoration: line-through;
+  color: #979595;
+}
+
+.card-offer-price {
+  color: #2a5481;
+  font-weight: 500;
+}
+
+.card-image {
+  width: 100%;
+  height: 200px;
+}
+
+.card-image img {
+  width: 100%;
+  height: 100%;
+}
+
+.card-info {
+  margin-top: 2rem;
+  margin-bottom: 1rem;
+}
+
+.card-button {
+  width: 100%;
+  margin-top: auto;
+}
+
+.card-button button {
+  background-color: #2a5481;
+  color: #fff;
+  width: 100%;
+  border: none;
+  padding: 0.5rem;
+  font-size: 15px;
+  cursor: pointer;
+}

@@ -1,0 +1,36 @@
+.cotizacion-container {
+  padding-top: 3rem;
+  width: 100%;
+  height: 100%;
+}
+
+.cotizacion-content {
+  width: 80%;
+  margin: 0 auto;
+  /* border: 1px solid red; */
+  display: flex;
+  flex-direction: column;
+  /* justify-content: center; */
+  align-items: center;
+}
+
+.cotizacion-sucursal,
+.cotizacion-productos {
+  /* border: 1px solid red; */
+  width: 100%;
+  margin: 0 auto;
+}
+
+.cotizacion-sucursal {
+  margin-bottom: 1rem;
+  display: flex;
+  justify-content: center;
+}
+
+.cotizacion-sucursal-content {
+  width: 100%;
+}
+
+.cotizacion-sucursal-content > * {
+  width: 100%;
+}

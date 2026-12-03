@@ -1,0 +1,8 @@
+{
+  "name": "@store/auth",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "exports": "./src/index.js",
+  "dependencies": { "jwt-decode": "^4.0.0" }
+}

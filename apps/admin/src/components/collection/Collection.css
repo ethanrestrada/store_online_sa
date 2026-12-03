@@ -1,0 +1,141 @@
+.collection {
+  min-height: 100%;
+  width: 100%;
+  padding: 3rem;
+}
+
+.collection-header {
+  display: flex;
+  justify-content: space-between;
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+
+.collection-header-title {
+  display: flex;
+  flex-direction: column;
+  order: 0;
+  width: 100%;
+}
+
+.collection-header-title span {
+  font-size: 14px;
+  display: inline-block;
+}
+
+.collection-new {
+  order: 1;
+  border: none;
+  padding: 1rem;
+  background-color: #2a5481;
+  color: #fff;
+  cursor: pointer;
+  border-radius: 4px;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.collection-filter {
+  display: flex;
+  flex-direction: column;
+  flex-wrap: wrap;
+  padding: 1rem;
+}
+
+.filter-search {
+  width: 100%;
+  order: 0;
+}
+
+.filter-search form {
+  width: 100%;
+  margin: 0 auto;
+}
+
+.filter-group {
+  order: 1;
+  width: 100%;
+  /* margin: 0 auto; */
+  padding: 10px;
+}
+
+.reset-filter {
+  order: 2;
+  width: 100%;
+  display: flex;
+  justify-content: end;
+}
+
+.reset-filter button {
+  margin-top: 5px;
+  margin-left: auto;
+  border: none;
+  background-color: transparent;
+  text-decoration: underline;
+  color: #2a5481;
+  cursor: pointer;
+}
+
+/* .collection-content {
+  min-height: 900px;
+} */
+
+.collection-nav {
+  width: 100%;
+  display: flex;
+  justify-content: end;
+  padding: 1rem;
+  background-color: #f9f9f9;
+}
+
+.collection-nav button {
+  border: none;
+  background-color: transparent;
+  cursor: pointer;
+  color: #000;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 2px;
+  font-size: 18px;
+  font-size: 16px;
+  color: #097cfe;
+}
+
+.collection-nav span {
+  margin: 0 10px;
+}
+
+@media screen and (min-width: 920px) {
+  .collection-header-title,
+  .collection-new {
+    width: auto;
+  }
+
+  .collection-filter {
+    flex-direction: row;
+  }
+
+  .filter-group {
+    width: 50%;
+  }
+}
+
+@media screen and (min-width: 1400px) {
+  .collection-filter {
+    display: flex;
+    justify-content: end;
+    align-items: center;
+  }
+
+  .filter-search {
+    width: 100%;
+  }
+
+  .filter-group {
+    flex: 1;
+    max-width: calc(100% / 4);
+    width: auto;
+    margin: unset;
+  }
+}

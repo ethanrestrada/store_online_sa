@@ -1,0 +1,57 @@
+/* NAVBAR */
+nav {
+  display: flex;
+  justify-content: end;
+  align-items: center;
+  overflow: visible;
+  right: 0;
+  background-color: #fff;
+  width: 100%;
+  border-bottom: 1px solid #ddd;
+}
+
+nav ul {
+  height: 100%;
+  width: 100%;
+  display: flex;
+  justify-content: end;
+  list-style: none;
+  padding-right: 1rem;
+}
+
+nav ul li {
+  line-height: 45px;
+}
+
+nav ul li:hover {
+  background-color: #ddd;
+  cursor: pointer;
+}
+
+nav ul li a {
+  text-decoration: none;
+  display: block;
+  width: 100%;
+  height: 100%;
+  color: #2a5481;
+  padding: 0 10px;
+}
+
+.titulo-categorias {
+  display: inline-block;
+  padding: 10px 0;
+  padding-left: 2rem;
+  font-weight: bolder;
+}
+
+@media screen and (max-width: 920px) {
+  nav {
+    width: 30%;
+    overflow-y: auto;
+  }
+
+  nav ul {
+    flex-direction: column;
+    justify-content: unset;
+  }
+}
