@@ -218,6 +218,116 @@ public sealed class CommercePostgresTests(PostgresFixture postgres) : IClassFixt
         foreach (var response in responses) Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         await using var db = postgres.Context(connection);
         Assert.Equal(8, await db.Ventas.CountAsync()); Assert.Equal(8, await db.Ventas.Select(v => v.Serie).Distinct().CountAsync());
+        var sales = await db.Ventas.Include(v => v.Detalles).ToListAsync();
+        Assert.All(sales, sale =>
+        {
+            Assert.Equal($"VTA-{sale.Fecha.Year}-{sale.VentaID:D6}", sale.Serie);
+            Assert.Equal(90m, sale.Total);
+            Assert.Equal(1, sale.Detalles.Single().Cantidad);
+        });
+        Assert.Equal(8, await db.DetallesVenta.CountAsync());
+        Assert.Equal(8, await db.Logs.CountAsync(l => l.Accion == "Registro de Venta"));
+        Assert.Equal(10, await Stock(connection));
+    }
+
+    [PostgresFact]
+    public async Task Commit_conflicts_retry_the_complete_operation_in_a_new_transaction()
+    {
+        foreach (var sqlState in new[] { "40001", "40P01" })
+        {
+            var connection = postgres.NewConnection();
+            await using var db = postgres.Context(connection);
+            await db.Database.MigrateAsync();
+            await InstallCommitFailure(db, sqlState, failOnce: true);
+            var session = new Data.Repositories.Implementations.CommerceSession(db,
+                Microsoft.Extensions.Logging.Abstractions.NullLogger<Data.Repositories.Implementations.CommerceSession>.Instance);
+            var transactions = new List<Guid>();
+            await session.ExecuteAsync(async () =>
+            {
+                Assert.Empty(db.ChangeTracker.Entries());
+                transactions.Add(db.Database.CurrentTransaction!.TransactionId);
+                db.Marcas.Add(new Marca { Nombre = "Committed once", Activo = true });
+                await session.SaveAsync();
+                // The deferred trigger fails at COMMIT, after this operation returns.
+            });
+            Assert.Equal(2, transactions.Count);
+            Assert.Equal(2, transactions.Distinct().Count());
+            Assert.Null(db.Database.CurrentTransaction);
+            await using var verify = postgres.Context(connection);
+            Assert.Equal("Committed once", (await verify.Marcas.SingleAsync()).Nombre);
+        }
+    }
+
+    [PostgresFact]
+    public async Task Nonretryable_commit_failure_preserves_original_error_and_context_can_be_reused()
+    {
+        var connection = postgres.NewConnection();
+        await using var db = postgres.Context(connection);
+        await db.Database.MigrateAsync();
+        await InstallCommitFailure(db, "23514", failOnce: false);
+        var session = new Data.Repositories.Implementations.CommerceSession(db,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Data.Repositories.Implementations.CommerceSession>.Instance);
+        var calls = 0;
+        var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => session.ExecuteAsync(async () =>
+        {
+            calls++;
+            db.Marcas.Add(new Marca { Nombre = "Must roll back", Activo = true });
+            await session.SaveAsync();
+        }));
+        Assert.Equal("23514", error.SqlState); Assert.Equal("forced commit failure", error.MessageText);
+        Assert.Equal(1, calls); Assert.Empty(db.ChangeTracker.Entries()); Assert.Null(db.Database.CurrentTransaction);
+        await using (var verify = postgres.Context(connection)) Assert.Empty(await verify.Marcas.ToListAsync());
+        await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_at_commit ON marca");
+        await session.ExecuteAsync(() =>
+        {
+            db.Marcas.Add(new Marca { Nombre = "Recovered", Activo = true });
+            return Task.CompletedTask;
+        });
+        Assert.Equal("Recovered", (await db.Marcas.AsNoTracking().SingleAsync()).Nombre);
+    }
+
+    [PostgresFact]
+    public async Task Persistent_commit_conflict_stops_retrying_and_preserves_original_error()
+    {
+        var connection = postgres.NewConnection();
+        await using var db = postgres.Context(connection);
+        await db.Database.MigrateAsync();
+        await InstallCommitFailure(db, "40001", failOnce: false);
+        var session = new Data.Repositories.Implementations.CommerceSession(db,
+            Microsoft.Extensions.Logging.Abstractions.NullLogger<Data.Repositories.Implementations.CommerceSession>.Instance);
+        var calls = 0;
+        var error = await Assert.ThrowsAsync<Npgsql.PostgresException>(() => session.ExecuteAsync(() =>
+        {
+            calls++;
+            Assert.Empty(db.ChangeTracker.Entries());
+            db.Marcas.Add(new Marca { Nombre = "Must never commit", Activo = true });
+            return Task.CompletedTask;
+        }));
+        Assert.Equal("40001", error.SqlState); Assert.Equal("forced commit failure", error.MessageText);
+        Assert.Equal(8, calls); Assert.Empty(db.ChangeTracker.Entries()); Assert.Null(db.Database.CurrentTransaction);
+        await using var verify = postgres.Context(connection);
+        Assert.Empty(await verify.Marcas.ToListAsync());
+    }
+
+    private static Task InstallCommitFailure(Data.AppDbContext db, string sqlState, bool failOnce)
+    {
+        // DDL cannot parameterize trigger bodies. Only these fixed test codes are allowed.
+        if (sqlState is not ("40001" or "40P01" or "23514")) throw new ArgumentOutOfRangeException(nameof(sqlState));
+        // The sequence survives rollback, making the first commit failure deterministic.
+        var condition = failOnce ? "nextval('commit_attempt') = 1" : "true";
+        var sql = $$"""
+            CREATE SEQUENCE commit_attempt;
+            CREATE FUNCTION fail_at_commit() RETURNS trigger LANGUAGE plpgsql AS $$
+            BEGIN
+                IF {{condition}} THEN
+                    RAISE EXCEPTION USING ERRCODE = '{{sqlState}}', MESSAGE = 'forced commit failure';
+                END IF;
+                RETURN NEW;
+            END $$;
+            CREATE CONSTRAINT TRIGGER fail_at_commit AFTER INSERT ON marca
+            DEFERRABLE INITIALLY DEFERRED FOR EACH ROW EXECUTE FUNCTION fail_at_commit();
+            """;
+        return db.Database.ExecuteSqlRawAsync(sql);
     }
 
     [PostgresFact]

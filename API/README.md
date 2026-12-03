@@ -85,9 +85,12 @@ de origen y no se presupone un contador distribuido entre instancias.
   origen; recibir acredita al destino. ANULADO es terminal; anular uno enviado
   representa la devolución al origen, sin acreditar al destino. No se anulan
   recibidos con este flujo. Un retorno después de recibir requiere otra operación.
-- Las operaciones compuestas usan transacciones serializables, con hasta cinco
-  intentos por conflictos de serialización/deadlock. Las lecturas y reglas se
-  repiten completas; no se reintenta un error comercial de falta de stock.
+- Las operaciones compuestas usan transacciones serializables, con hasta ocho
+  intentos por conflictos de serialización/deadlock y espera exponencial limitada
+  con variación aleatoria. Cada intento libera la transacción anterior y limpia
+  el seguimiento de EF; las lecturas y reglas se repiten completas. Un fallo de
+  commit conserva su excepción original. No se reintenta un error comercial de
+  falta de stock ni un resultado de commit incierto por un error de conexión.
 - Las series se asignan al guardar usando el ID de PostgreSQL; no reinician el
   contador cada año. Los GET de serie muestran ...-AUTOMATICA y no reservan números.
 - Fechas sin zona se interpretan como UTC. El reporte mensual acepta `anio` y `mes`;
