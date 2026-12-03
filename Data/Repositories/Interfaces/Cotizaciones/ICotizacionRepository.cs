@@ -10,5 +10,7 @@ namespace Data.Repositories.Interfaces.Cotizaciones
         Task<bool> ExistePorIdAsync(int id);
         Task<Cotizacion?> ObtenerPorIdAsync(int id);
         IQueryable<Cotizacion> ObtenerTodos();
+        Task<Common.Shared.PagedResult<Common.DTOs.CotizacionListadoDTO>> ObtenerPaginadasAsync(int? clienteId, int? sucursalId,
+            string? estado, int pageNumber, int pageSize);
     }
 }

@@ -1,5 +1,6 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Business.DTOs;
+﻿using Common.Shared;
+using Microsoft.AspNetCore.Authorization;
+using Common.DTOs;
 using Business.Interfaces.Productos;
 using Business.Shared;
 using Entities.Productos;
@@ -18,6 +19,7 @@ namespace API.Controllers.Productos
             _service = service;
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPost]
         public async Task<IActionResult> Agregar([FromBody] PromocionPostDTO promocion)
         {
@@ -27,29 +29,12 @@ namespace API.Controllers.Productos
             if (promocion.Productos.Count == 0)
                 return BadRequest("La Promoción debe iniciar con al menos un Producto.");
 
-            try
-            {
-                await _service.AgregarAsync(promocion);
-                return Ok("Promoción agregada correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.AgregarAsync(promocion);
+            return Ok("Promoción agregada correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Actualizar(int id, [FromBody] PromocionDTO promocion)
         {
@@ -59,119 +44,45 @@ namespace API.Controllers.Productos
             if (id <= 0)
                 return BadRequest($"El ID de la Promoción no es válido.");
 
-            try
-            {
-                await _service.ActualizarAsync(id, promocion);
-                return Ok($"La Promoción ha sido actualizado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(id, promocion);
+            return Ok($"La Promoción ha sido actualizado correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/activar")]
         public async Task<IActionResult> Activar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID de la Promoción no es válido.");
 
-            try
-            {
-                await _service.ActivarAsync(id);
-                return Ok($"La Promoción ha sido activada correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(id);
+            return Ok($"La Promoción ha sido activada correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/desactivar")]
         public async Task<IActionResult> Desactivar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID de la Promoción no es válido.");
 
-            try
-            {
-                await _service.DesactivarAsync(id);
-                return Ok($"La Promoción ha sido desactivada correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(id);
+            return Ok($"La Promoción ha sido desactivada correctamente.");
+
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<Promocion?>> ObtenerPorId(int id)
         {
-            try
-            {
-                var response = await _service.ObtenerPorIdAsync(id);
+            var response = await _service.ObtenerPorIdAsync(id);
 
-                if (response is null)
-                    return NotFound($"No se encontró la Promoción.");
+            if (response is null)
+                return NotFound($"No se encontró la Promoción.");
 
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            return Ok(response);
+
         }
 
         [HttpGet]
@@ -182,23 +93,12 @@ namespace API.Controllers.Productos
             [FromQuery] string orderBy = "nombre asc",
             [FromQuery] string? busqueda = null)
         {
-            try
-            {
-                if (pageNumber <= 0) pageNumber = 1;
-                if (pageSize <= 0) pageSize = 10;
+            Common.Shared.Pagination.Validate(pageNumber, pageSize);
 
-                var response = await _service.ObtenerTodos(
-                    filtro, pageNumber, pageSize, orderBy, busqueda);
-                return Ok(response);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerTodos(
+                filtro, pageNumber, pageSize, orderBy, busqueda);
+            return Ok(response);
+
         }
     }
 }

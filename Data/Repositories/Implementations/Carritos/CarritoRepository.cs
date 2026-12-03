@@ -23,9 +23,24 @@ namespace Data.Repositories.Implementations.Carritos
             await _context.SaveChangesAsync();
         }
 
-        public Task ActualizarAsync(Carrito carrito)
+        public async Task ActualizarAsync(Carrito carrito)
         {
-            throw new NotImplementedException();
+            ArgumentNullException.ThrowIfNull(carrito);
+            
+            var stored = await _context.Carritos.Include(c => c.Detalles).SingleOrDefaultAsync(c => c.CarritoID == carrito.CarritoID)
+                ?? throw new KeyNotFoundException("El carrito no existe.");
+            
+            stored.Total = carrito.Total;
+            
+            _context.RemoveRange(stored.Detalles);
+            
+            stored.Detalles = carrito.Detalles.Select(d => new DetalleCarrito{ 
+                ProductoID = d.ProductoID, 
+                Cantidad = d.Cantidad, 
+                PrecioUnitario = d.PrecioUnitario, 
+                Subtotal = d.Subtotal }).ToList();
+            
+            await _context.SaveChangesAsync();
         }
 
         public async Task<bool> ExistePorCliente(int clienteId)
@@ -38,7 +53,8 @@ namespace Data.Repositories.Implementations.Carritos
         {
             return await _context.Carritos
                 .AsNoTracking()
-                .FirstOrDefaultAsync(c => c.ClienteID == clienteId);
+                .Include(c => c.Detalles)
+                .SingleOrDefaultAsync(c => c.ClienteID == clienteId);
         }
     }
 }

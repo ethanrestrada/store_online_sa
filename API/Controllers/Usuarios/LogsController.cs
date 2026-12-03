@@ -1,4 +1,5 @@
-﻿using Business.DTOs;
+﻿using Common.Shared;
+using Common.DTOs;
 using Business.Interfaces.Usuarios;
 using Business.Shared;
 using Microsoft.AspNetCore.Mvc;
@@ -24,19 +25,13 @@ namespace API.Controllers.Usuarios
             [FromQuery] int pageSize = 10,
             [FromQuery] string orderBy = "fecha asc")
         {
-            try
-            {
-                if (sucursalId <= 0)
-                    return BadRequest($"El ID de la Sucursal no es válido.");
+            if (sucursalId <= 0)
+                return BadRequest($"El ID de la Sucursal no es válido.");
 
-                var response = await _service.ObtenerLogsPaginadosAsync(
-                    sucursalId, filtro, pageNumber, pageSize, orderBy);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            var response = await _service.ObtenerLogsPaginadosAsync(
+                sucursalId, filtro, pageNumber, pageSize, orderBy);
+            return Ok(response);
+
         }
     }
 }

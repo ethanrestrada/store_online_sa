@@ -1,28 +1,29 @@
-﻿using Business.DTOs;
+﻿using Common.Shared;
+using API.Security;
 using Business.Interfaces.Usuarios;
+using Microsoft.AspNetCore.Authorization;
+using Common.DTOs;
 using Business.Shared;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace API.Controllers.Usuarios
 {
+    [Authorize(Policy = SecurityPolicies.Administrator)]
     [ApiController]
     [Route("api/[controller]")]
     public class UsuariosController : ControllerBase
     {
         private readonly IUsuarioService _service;
-        private readonly IConfiguration _config;
+        private readonly ITokenService _tokens;
 
-        public UsuariosController(IUsuarioService service, IConfiguration config)
+        public UsuariosController(IUsuarioService service, ITokenService tokens)
         {
             _service = service;
-            _config = config;
+            _tokens = tokens;
         }
 
+        [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(
             [FromBody] LoginDTO usuario)
@@ -33,52 +34,20 @@ namespace API.Controllers.Usuarios
             if (string.IsNullOrWhiteSpace(usuario.Contrasena))
                 return BadRequest("La contraseña es obligatoria.");
 
-            try
-            {
-                var response = await _service.Autenticar(usuario);
+            var response = await _service.Autenticar(usuario);
 
-                if (response == null)
-                    return Unauthorized("Credenciales inválidas.");
-                
-                var claims = new[]
-                {
-                    new Claim(ClaimTypes.Name, response.NombreUsuario),
-                    new Claim(ClaimTypes.Role, response.Rol.RolID.ToString() ?? "0")
-                };
+            if (response == null)
+                return Unauthorized("Credenciales inválidas.");
 
-                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
-                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var token = _tokens.CreateToken(new AccountIdentity(response.UsuarioID, "employee", response.NombreUsuario,
+                response.Sucursal.SucursalID, response.Rol.RolID, response.Rol.Nombre.Trim().ToLowerInvariant()));
 
-                var token = new JwtSecurityToken(
-                    issuer: _config["Jwt:Issuer"],
-                    audience: _config["Jwt:Audience"],
-                    claims: claims,
-                    expires: DateTime.Now.AddHours(12),
-                    signingCredentials: creds
-                );
+            return Ok(new
+            {
+                Token = token,
+                Usuario = response,
+            });
 
-                return Ok(new
-                {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
-                    Usuario = response,
-                });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
         }
 
         [HttpPost]
@@ -87,27 +56,9 @@ namespace API.Controllers.Usuarios
             if (usuario == null)
                 return BadRequest("El Usuario no puede ser nulo.");
 
-            try
-            {
-                await _service.AgregarAsync(usuario);
-                return Ok("Usuario agregado correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.AgregarAsync(usuario);
+            return Ok("Usuario agregado correctamente.");
+
         }
 
         [HttpPut("{id}")]
@@ -119,31 +70,9 @@ namespace API.Controllers.Usuarios
             if (id <= 0)
                 return BadRequest($"El ID del Usuario no es válido.");
 
-            try
-            {
-                await _service.ActualizarAsync(id, usuario);
-                return Ok($"El Usuario ha sido actualizado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(id, usuario);
+            return Ok($"El Usuario ha sido actualizado correctamente.");
+
         }
 
         [HttpPatch("{id}/activar")]
@@ -152,27 +81,9 @@ namespace API.Controllers.Usuarios
             if (id <= 0)
                 return BadRequest($"El ID del Usuario no es válido.");
 
-            try
-            {
-                await _service.ActivarAsync(id);
-                return Ok($"El Usuario ha sido activado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(id);
+            return Ok($"El Usuario ha sido activado correctamente.");
+
         }
 
         [HttpPatch("{id}/desactivar")]
@@ -181,71 +92,25 @@ namespace API.Controllers.Usuarios
             if (id <= 0)
                 return BadRequest($"El ID del Usuario no es válido.");
 
-            try
-            {
-                await _service.DesactivarAsync(id);
-                return Ok($"El Usuario ha sido desactivado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(id);
+            return Ok($"El Usuario ha sido desactivado correctamente.");
+
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<UsuarioGetDTO?>> ObtenerPorId(int id)
         {
-            try
-            {
-                var response = await _service.ObtenerPorIdAsync(id);
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            var response = await _service.ObtenerPorIdAsync(id);
+            return Ok(response);
+
         }
-        
+
         [HttpGet("roles")]
         public async Task<ActionResult<UsuarioGetDTO?>> ObtenerRoles()
         {
-            try
-            {
-                var response = await _service.ObtenerRolesAsync();
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            var response = await _service.ObtenerRolesAsync();
+            return Ok(response);
+
         }
 
         [HttpGet]
@@ -260,16 +125,10 @@ namespace API.Controllers.Usuarios
             if (sucursalID <= 0)
                 return BadRequest($"El ID de la Sucursal no es válido.");
 
-            try
-            {
-                var response = await _service.ObtenerUsuariosPaginadosAsync(
-                    sucursalID, filtro, pageNumber, pageSize, orderBy, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            var response = await _service.ObtenerUsuariosPaginadosAsync(
+                sucursalID, filtro, pageNumber, pageSize, orderBy, busqueda);
+            return Ok(response);
+
         }
     }
 }

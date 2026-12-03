@@ -1,6 +1,5 @@
 ﻿namespace Common.DTOs
 {
-
     public class InventarioDTO
     {
         public int InventarioID { get; set; }
@@ -29,4 +28,11 @@
         public string ProductoNombre { get; set; } = string.Empty;
         public int Stock { get; set; }
     }
+
+    public class InventarioStockDTO
+    {
+        public int ProductoID { get; set; }
+        public int Stock { get; set; }
+    }
+
 }

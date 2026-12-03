@@ -33,7 +33,7 @@ namespace Data.Repositories.Implementations.Ventas
                 throw new KeyNotFoundException("El cliente no existe.");
 
             if (!string.IsNullOrWhiteSpace(cliente.Contrasena))
-                cliente.Contrasena = cliente.Contrasena;
+                clienteDb.Contrasena = cliente.Contrasena;
 
             clienteDb.NombreUsuario = cliente.NombreUsuario;
             clienteDb.Nombre = cliente.Nombre;

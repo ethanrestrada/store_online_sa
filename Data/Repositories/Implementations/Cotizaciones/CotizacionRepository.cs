@@ -1,6 +1,8 @@
 ﻿using Data.Repositories.Interfaces.Cotizaciones;
 using Entities.Cotizaciones;
 using Microsoft.EntityFrameworkCore;
+using Common.DTOs;
+using Common.Shared;
 
 namespace Data.Repositories.Implementations.Cotizaciones
 {
@@ -25,11 +27,26 @@ namespace Data.Repositories.Implementations.Cotizaciones
         {
             ArgumentNullException.ThrowIfNull(cotizacion);
 
-            var cotizacionDb = await _context.Cotizaciones
+            var cotizacionDb = await _context.Cotizaciones.Include(c => c.Detalles)
                 .FirstOrDefaultAsync(c => c.CotizacionID == cotizacion.CotizacionID);
 
             if (cotizacionDb is null)
                 throw new KeyNotFoundException("La Cotización no existe");
+
+            cotizacionDb.Fecha = cotizacion.Fecha;
+            cotizacionDb.TotalEstimado = cotizacion.TotalEstimado;
+            cotizacionDb.Estado = cotizacion.Estado;
+            
+            _context.RemoveRange(cotizacionDb.Detalles);
+            
+            cotizacionDb.Detalles = cotizacion.Detalles.Select(d => new Entities.Cotizaciones.DetalleCotizacion
+            { ProductoID = d.ProductoID, 
+                Cantidad = d.Cantidad, 
+                PrecioUnitario = d.PrecioUnitario, 
+                Subtotal = d.Subtotal, 
+                ExistenciaDisponible = d.ExistenciaDisponible }).ToList();
+            
+            await _context.SaveChangesAsync();
         }
 
         public async Task CambiarEstado(int id, string estado)
@@ -41,6 +58,7 @@ namespace Data.Repositories.Implementations.Cotizaciones
         {
             return await _context.Cotizaciones
                 .AsNoTracking()
+                .Include(c => c.Detalles)
                 .FirstOrDefaultAsync(c => c.CotizacionID == id);
         }
 
@@ -53,6 +71,26 @@ namespace Data.Repositories.Implementations.Cotizaciones
         public IQueryable<Cotizacion> ObtenerTodos()
         {
             return _context.Cotizaciones.AsQueryable();
+        }
+
+        public async Task<PagedResult<CotizacionListadoDTO>> ObtenerPaginadasAsync(int? clienteId, int? sucursalId,
+            string? estado, int pageNumber, int pageSize)
+        {
+            Pagination.Validate(pageNumber, pageSize);
+            var query = _context.Cotizaciones.AsNoTracking();
+            if (clienteId.HasValue) query = query.Where(c => c.ClienteID == clienteId.Value);
+            if (sucursalId.HasValue) query = query.Where(c => c.SucursalID == sucursalId.Value);
+            if (estado is not null) query = query.Where(c => c.Estado == estado);
+            var total = await query.CountAsync();
+            var items = await query.OrderByDescending(c => c.Fecha).ThenByDescending(c => c.CotizacionID)
+                .Skip((pageNumber - 1) * pageSize).Take(pageSize)
+                .Select(c => new CotizacionListadoDTO
+                {
+                    CotizacionID = c.CotizacionID, ClienteID = c.ClienteID, SucursalID = c.SucursalID,
+                    Fecha = c.Fecha, Estado = c.Estado, TotalEstimado = c.TotalEstimado
+                }).ToArrayAsync();
+            return new PagedResult<CotizacionListadoDTO>
+                { Items = items, TotalCount = total, PageNumber = pageNumber, PageSize = pageSize };
         }
 
         private async Task ActualizarEstadoAsync(int id, string nuevoEstado)

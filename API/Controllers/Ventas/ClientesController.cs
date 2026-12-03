@@ -1,13 +1,11 @@
-﻿using Business.DTOs;
+﻿using Common.Shared;
+using API.Security;
+using Business.Interfaces.Usuarios;
+using Microsoft.AspNetCore.Authorization;
+using Common.DTOs;
 using Business.Interfaces.Ventas;
 using Business.Shared;
-using Entities.Ventas;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
-using Microsoft.IdentityModel.Tokens;
-using System.IdentityModel.Tokens.Jwt;
-using System.Security.Claims;
-using System.Text;
 
 namespace API.Controllers.Ventas
 {
@@ -16,15 +14,17 @@ namespace API.Controllers.Ventas
     public class ClientesController : ControllerBase
     {
         private readonly IClienteService _service;
-        private readonly IConfiguration _config;
+        private readonly ITokenService _tokens;
 
 
-        public ClientesController(IClienteService service, IConfiguration config)
+        public ClientesController(IClienteService service, ITokenService tokens)
         {
             _service = service;
-            _config = config;
+            _tokens = tokens;
         }
 
+        [AllowAnonymous]
+        [Microsoft.AspNetCore.RateLimiting.EnableRateLimiting("login")]
         [HttpPost("login")]
         public async Task<IActionResult> Login(
             [FromBody] LoginDTO usuario)
@@ -35,47 +35,22 @@ namespace API.Controllers.Ventas
             if (string.IsNullOrWhiteSpace(usuario.Contrasena))
                 return BadRequest("La contraseña es obligatoria.");
 
-            try
-            {
-                var response = await _service.Autenticar(usuario);
+            var response = await _service.Autenticar(usuario);
 
-                if (response == null)
-                    return Unauthorized("Credenciales inválidas.");
+            if (response == null)
+                return Unauthorized("Credenciales inválidas.");
 
-                var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(_config["Jwt:Secret"]!));
-                var creds = new SigningCredentials(key, SecurityAlgorithms.HmacSha256);
+            var token = _tokens.CreateToken(new AccountIdentity(response.ClienteID, "customer", response.NombreUsuario));
 
-                var token = new JwtSecurityToken(
-                    issuer: _config["Jwt:Issuer"],
-                    audience: _config["Jwt:Audience"],
-                    expires: DateTime.Now.AddHours(12),
-                    signingCredentials: creds
-                );
+            return Ok(new
+            {
+                Token = token,
+                Usuario = response,
+            });
 
-                return Ok(new
-                {
-                    Token = new JwtSecurityTokenHandler().WriteToken(token),
-                    Usuario = response,
-                });
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (UnauthorizedAccessException ex)
-            {
-                return Unauthorized(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
         }
 
+        [AllowAnonymous]
         [HttpPost]
         public async Task<IActionResult> Agregar([FromBody] ClienteDTO cliente)
         {
@@ -83,97 +58,46 @@ namespace API.Controllers.Ventas
                 return BadRequest("El Cliente no puede ser nulo.");
 
 
-            try
-            {
-                await _service.AgregarAsync(cliente);
-                return Ok("Cliente agregado correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.AgregarAsync(cliente);
+            return Ok("Cliente agregado correctamente.");
+
         }
 
+        [AllowAnonymous]
         [HttpPost("registrar-con-token")]
         public async Task<IActionResult> RegistrarConToken([FromBody] ClienteDTO cliente)
         {
             if (cliente is null)
                 return BadRequest("El Cliente no puede ser nulo.");
 
-            try
-            {
-                var (clienteID, token) = await _service.AgregarConTokenAsync(cliente);
+            var clienteID = await _service.RegistrarAsync(cliente);
+            var token = _tokens.CreateToken(new AccountIdentity(clienteID, "customer", cliente.NombreUsuario.Trim()));
 
-                return Ok(new
-                {
-                    ClienteID = clienteID,
-                    Token = token
-                });
-            }
-            catch (ArgumentException ex)
+            return Ok(new
             {
-                return BadRequest(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest(ex.Message);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+                ClienteID = clienteID,
+                Token = token
+            });
+
         }
 
+        [Authorize(Policy = SecurityPolicies.CustomerOrEmployee)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Actualizar(int id, [FromBody] ClienteDTO cliente)
         {
+            if (User.FindFirst("actor_type")?.Value == "customer" &&
+                User.FindFirst("sub")?.Value != id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                return Forbid();
+
             if (cliente == null)
                 return BadRequest("El Cliente no puede ser nulo.");
 
             if (id <= 0)
                 return BadRequest($"El ID del Cliente no es válido.");
 
-            try
-            {
-                await _service.ActualizarAsync(id, cliente);
-                return Ok($"El Cliente ha sido actualizado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(id, cliente);
+            return Ok($"El Cliente ha sido actualizado correctamente.");
+
         }
 
         [HttpPatch("{id}/activar")]
@@ -182,27 +106,9 @@ namespace API.Controllers.Ventas
             if (id <= 0)
                 return BadRequest($"El ID del Cliente no es válido.");
 
-            try
-            {
-                await _service.ActivarAsync(id);
-                return Ok($"El Cliente ha sido activado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(id);
+            return Ok($"El Cliente ha sido activado correctamente.");
+
         }
 
         [HttpPatch("{id}/desactivar")]
@@ -211,57 +117,26 @@ namespace API.Controllers.Ventas
             if (id <= 0)
                 return BadRequest($"El ID del Cliente no es válido.");
 
-            try
-            {
-                await _service.DesactivarAsync(id);
-                return Ok($"El Cliente ha sido desactivado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(id);
+            return Ok($"El Cliente ha sido desactivado correctamente.");
+
         }
 
+        [Authorize(Policy = SecurityPolicies.CustomerOrEmployee)]
         [HttpGet("{id}")]
-        public async Task<ActionResult<Cliente?>> ObtenerPorId(int id)
+        public async Task<ActionResult<ClienteGetDTO?>> ObtenerPorId(int id)
         {
-            try
-            {
-                var response = await _service.ObtenerPorIdAsync(id);
+            if (User.FindFirst("actor_type")?.Value == "customer" &&
+                User.FindFirst("sub")?.Value != id.ToString(System.Globalization.CultureInfo.InvariantCulture))
+                return Forbid();
 
-                if (response is null)
-                    return NotFound($"No se encontró el Cliente.");
+            var response = await _service.ObtenerPorIdAsync(id);
 
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            if (response is null)
+                return NotFound($"No se encontró el Cliente.");
+
+            return Ok(response);
+
         }
 
         [HttpGet]
@@ -272,23 +147,12 @@ namespace API.Controllers.Ventas
             [FromQuery] string orderBy = "nombre asc",
             [FromQuery] string? busqueda = null)
         {
-            try
-            {
-                if (pageNumber <= 0) pageNumber = 1;
-                if (pageSize <= 0) pageSize = 10;
+            Common.Shared.Pagination.Validate(pageNumber, pageSize);
 
-                var response = await _service.ObtenerTodos(
-                    filtro, pageNumber, pageSize, orderBy, busqueda);
-                return Ok(response);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerTodos(
+                filtro, pageNumber, pageSize, orderBy, busqueda);
+            return Ok(response);
+
         }
 
         [HttpGet("buscar")]
@@ -296,15 +160,9 @@ namespace API.Controllers.Ventas
             [FromQuery] string? busqueda = null
             )
         {
-            try
-            {
-                var response = _service.BuscarClientes(busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = _service.BuscarClientes(busqueda);
+            return Ok(response);
+
         }
     }
 }

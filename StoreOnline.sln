@@ -11,6 +11,12 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Business", "Business\Busine
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "API", "API\API.csproj", "{EEFA876B-9832-4F18-96F3-92860C17529F}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Tests", "Tests", "{0AB3BF05-4346-4AA6-1389-037BE0695223}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "StoreOnline.Tests", "Tests\StoreOnline.Tests.csproj", "{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Common", "Common\Common.csproj", "{CF74A652-F9C7-43CF-A4E0-A92EBAEEF88D}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -33,9 +39,20 @@ Global
 		{EEFA876B-9832-4F18-96F3-92860C17529F}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{EEFA876B-9832-4F18-96F3-92860C17529F}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{EEFA876B-9832-4F18-96F3-92860C17529F}.Release|Any CPU.Build.0 = Release|Any CPU
+		{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8}.Release|Any CPU.Build.0 = Release|Any CPU
+		{CF74A652-F9C7-43CF-A4E0-A92EBAEEF88D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{CF74A652-F9C7-43CF-A4E0-A92EBAEEF88D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{CF74A652-F9C7-43CF-A4E0-A92EBAEEF88D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{CF74A652-F9C7-43CF-A4E0-A92EBAEEF88D}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{3D183C6F-513A-4EFD-AA23-DB2327ABFDA8} = {0AB3BF05-4346-4AA6-1389-037BE0695223}
 	EndGlobalSection
 	GlobalSection(ExtensibilityGlobals) = postSolution
 		SolutionGuid = {BF01ECB9-4572-407D-8CE7-0F7B2252798F}

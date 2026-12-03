@@ -67,8 +67,9 @@ namespace Data.Repositories.Implementations.Productos
 
         private async Task ActualizarEstadoAsync(int id, bool nuevoEstado)
         {
-            var categoriaParcial = new CategoriaProducto { CategoriaProductoID = id, Activo = nuevoEstado };
-            _context.Categorias.Attach(categoriaParcial);
+            var categoriaParcial = await _context.Categorias.FindAsync(id) ?? throw new KeyNotFoundException("La categoría no existe.");
+            categoriaParcial.Activo = nuevoEstado;
+
             _context.Entry(categoriaParcial).Property(c => c.Activo).IsModified = true;
 
             await _context.SaveChangesAsync();

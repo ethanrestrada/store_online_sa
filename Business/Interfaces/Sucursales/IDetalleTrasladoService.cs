@@ -1,4 +1,4 @@
-﻿using Business.DTOs;
+﻿using Common.DTOs;
 
 namespace Business.Interfaces.Sucursales
 {

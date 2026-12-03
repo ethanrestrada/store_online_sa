@@ -1,5 +1,6 @@
 ﻿namespace Business.Utils
 {
+    [Obsolete("Las series se asignan al persistir ventas y traslados. No use contadores en memoria.", error: true)]
     public static class SerieGenerator
     {
         private static readonly object _lock = new object();

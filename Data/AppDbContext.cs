@@ -37,8 +37,31 @@ namespace Data
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options) { }
 
+        public override async Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            try { return await base.SaveChangesAsync(cancellationToken); }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23505" })
+            { throw new Common.Shared.ConflictException("Ya existe un registro con la misma clave única."); }
+            catch (DbUpdateException ex) when (ex.InnerException is Npgsql.PostgresException { SqlState: "23503" })
+            { throw new ArgumentException("Uno de los registros relacionados no existe o está en uso.", ex); }
+            catch (DbUpdateException ex)
+            { throw new Common.Shared.PersistenceException("No fue posible guardar los cambios.", ex); }
+        }
+
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            modelBuilder.Entity<Inventario>().HasIndex(i => new { i.ProductoID, i.SucursalID }).IsUnique();
+            modelBuilder.Entity<Venta>().HasIndex(v => v.Serie).IsUnique();
+            modelBuilder.Entity<Traslado>().HasIndex(t => t.Serie).IsUnique();
+            modelBuilder.Entity<PromocionProducto>().HasIndex(p => new { p.ProductoID, p.PromocionID }).IsUnique();
+            modelBuilder.Entity<Usuario>().HasIndex(u => u.NombreUsuario).IsUnique();
+            modelBuilder.Entity<Cliente>().HasIndex(c => c.NombreUsuario).IsUnique();
+            modelBuilder.Entity<Producto>().HasIndex(p => p.Sku).IsUnique();
+            modelBuilder.Entity<Marca>().HasIndex(m => m.Nombre).IsUnique();
+            modelBuilder.Entity<CategoriaProducto>().HasIndex(c => c.Nombre).IsUnique();
+            modelBuilder.Entity<Promocion>().HasIndex(p => p.Nombre).IsUnique();
+            modelBuilder.Entity<Inventario>().ToTable("inventario", table =>
+                table.HasCheckConstraint("ck_inventario_stock_nonnegative", "stock >= 0"));
             //
             modelBuilder.Entity<Producto>().ToTable("producto");
             modelBuilder.Entity<Marca>().ToTable("marca");

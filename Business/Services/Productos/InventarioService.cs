@@ -1,301 +1,116 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Business.Shared;
-using Business.DTOs;
-using Entities.Productos;
-using Data.Repositories.Interfaces.Productos;
+﻿using Data.Repositories.Interfaces.Queries;
+using Common.DTOs;
 using Business.Interfaces.Productos;
+using Business.Services.Usuarios;
+using Data.Repositories.Interfaces;
+using Data.Repositories.Interfaces.Productos;
+using Entities.Productos;
 
-namespace Business.Services.Productos
+namespace Business.Services.Productos;
+
+public sealed class InventarioService(IInventarioRepository repository, ICommerceSession store, BranchAccess access, IInventarioQueries queries) : IInventarioService
 {
-    public class InventarioService : IInventarioService
+    private readonly IInventarioQueries _queries = queries;
+    public Task AgregarAsync(List<InventarioPostDTO> items) => store.ExecuteAsync(async () =>
     {
-        private readonly IInventarioRepository _repository;
-
-        public InventarioService(IInventarioRepository repository)
+        if (items is null 
+            || items.Count == 0 
+            || items.Any(i => i is null 
+            || i.ProductoID <= 0 
+            || i.Stock < 0) 
+            || items.GroupBy(i => (i.ProductoID, i.SucursalID)).Any(g => g.Count() > 1))
+            throw new ArgumentException("Inventarios inválidos o repetidos.");
+        
+        var additions = new List<Inventario>();
+        
+        foreach (var item in items)
         {
-            _repository = repository;
-        }
+            access.Require(item.SucursalID);
 
-        public async Task AgregarAsync(List<InventarioPostDTO> inventariosDto)
-        {
-            ArgumentNullException.ThrowIfNull(inventariosDto);
-
-            var inventariosParaAgregar = new List<Inventario>();
-
-            if (inventariosDto == null || inventariosDto.Count == 0)
-                throw new ArgumentException("No hay inventarios para agregar.");
-
-            try
-            {
-                foreach (var dto in inventariosDto)
-                {
-                    if (dto.ProductoID <= 0)
-                        throw new ArgumentException("El ID del Producto debe ser un número entero positivo.");
-
-                    if (dto.SucursalID <= 0)
-                        throw new ArgumentException("El ID de la Sucursal debe ser un número entero positivo.");
-
-                    if (dto.Stock < 0)
-                        throw new ArgumentException("El stock no puede ser negativo.");
-
-                    var inventarioExistente = await _repository.ObtenerPorProductoYSucursalAsync(dto.ProductoID, dto.SucursalID);
-
-                    if (inventarioExistente is not null)
-                    {
-                        inventarioExistente.Stock = dto.Stock;
-                        await _repository.ActualizarAsync(inventarioExistente);
-                        continue;
-                    }
-
-                    inventariosParaAgregar.Add(new Inventario
-                    {
-                        ProductoID = dto.ProductoID,
-                        SucursalID = dto.SucursalID,
-                        Stock = dto.Stock,
-                        Activo = true
-                    });
-                }
-
-                if (inventariosParaAgregar.Count > 0)
-                    await _repository.AgregarAsync(inventariosParaAgregar);
-            }
-            catch (ArgumentException ex)
-            {
-                throw new ArgumentException(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw new InvalidOperationException(ex.Message);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException("Error inesperado al agregar los Inventarios.", ex);
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Ocurrió un error interno al agregar los Inventarios.", ex);
-            }
-        }
-
-        public async Task ActualizarAsync(List<InventarioPutDTO> inventariosDTO)
-        {
-            try
-            {
-                if (inventariosDTO == null || inventariosDTO.Count == 0)
-                    throw new ArgumentException("No hay inventarios para actualizar.");
-
-                foreach (var i in inventariosDTO)
-                {
-                    if (i.InventarioID <= 0)
-                        throw new ArgumentException("El ID del Inventario debe ser positivo.");
-                    if (i.Stock < 0)
-                        throw new ArgumentException("El Stock no puede ser negativo.");
-                }
-
-                var inventarios = inventariosDTO.Select(dto => new Inventario
-                {
-                    InventarioID = dto.InventarioID,
-                    Stock = dto.Stock
-                });
-
-                await _repository.ActualizarAsync(inventarios);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                throw new KeyNotFoundException(ex.Message);
-            }
-            catch (ArgumentException ex)
-            {
-                throw new ArgumentException(ex.Message);
-            }
-            catch (InvalidOperationException ex)
-            {
-                throw new InvalidOperationException(ex.Message);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException("Error inesperado al actualizar los Inventarios.", ex);
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Ocurrió un error interno al agregar el Producto.", ex);
-            }
-        }
-
-        public async Task ActivarAsync(int id)
-        {
-            if (id <= 0)
-                throw new ArgumentException("El ID del Inventario debe ser un número entero positivo mayor a cero.");
-
-            try
-            {
-                bool existe = await _repository.ExistePorIdAsync(id);
-
-                if (!existe)
-                    throw new KeyNotFoundException($"El Inventario no existe.");
-
-                await _repository.ActivarAsync(id);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException($"Error al activar el Inventario", ex);
-            }
-        }
-
-        public async Task DesactivarAsync(int id)
-        {
-            if (id <= 0)
-                throw new ArgumentException("El ID del Inventario debe ser un número entero positivo mayor a cero.");
-
-            try
-            {
-                bool existe = await _repository.ExistePorIdAsync(id);
-
-                if (!existe)
-                    throw new KeyNotFoundException($"El Inventario no existe.");
-
-                await _repository.DesactivarAsync(id);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException($"Error al desactivar el Inventario", ex);
-            }
-        }
-
-        public async Task<IEnumerable<InventarioDTO>> ObtenerInventariosPorProducto(int productoId)
-        {
-            try
-            {
-                var inventarios = await _repository.ObtenerInventariosPorProducto(productoId);
-
-                var inventariosDto = inventarios.Select(i => new InventarioDTO
-                {
-                    InventarioID = i.InventarioID,
-                    SucursalID = i.SucursalID,
-                    SucursalNombre = i.Sucursal.Nombre,
-                    Stock = i.Stock
-                });
-
-                return inventariosDto;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException($"Error al obtener los inventarios del Producto.", ex);
-            }
-        }
-
-        public IEnumerable<InventarioSucursalDTO> ObtenerInventariosPorSucursal(
-            int sucursalId)
-        {
-            try
-            {
-                var query = _repository.ObtenerInventariosPorSucursal(sucursalId)
-                    .Where(i => i.Activo && i.SucursalID == sucursalId);
-
-                var itemsDto = query.Select(i => new InventarioSucursalDTO
-                {
-                    InventarioID = i.InventarioID,
-                    ProductoID = i.ProductoID,
-                    ProductoNombre = i.Producto.Nombre,
-                    Stock = i.Stock
-                });
-
-                return itemsDto;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException($"Error al obtener los inventarios de la Sucursal.", ex);
-            }
-        }
-
-        public async Task<InventarioPutDTO?> ObtenerPorProductoYSucursalAsync(int productoId, int sucursalId)
-        {
-            if (productoId <= 0)
-                throw new ArgumentException("El ID del Producto debe ser un número entero positivo mayor a cero.");
+            if (!await store.ActiveBranchAsync(item.SucursalID) || await store.ProductAsync(item.ProductoID) is not { Activo: true })
+                throw new ArgumentException("Producto o sucursal inexistentes o inactivos.");
             
-            if (sucursalId <= 0)
-                throw new ArgumentException("El ID de la Sucursal debe ser un número entero positivo mayor a cero.");
-
-            try
-            {
-                var inventario = await _repository.ObtenerPorProductoYSucursalAsync(productoId, sucursalId);
-
-                if(inventario == null)
-                {
-                    return new InventarioPutDTO();
-                }
-
-                var inventarioDto =  new InventarioPutDTO
-                {
-                    InventarioID = inventario.InventarioID,
-                    Stock = inventario.Stock
-                };
-
-                return inventarioDto;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Error al obtener el inventario.", ex);
-            }
-        }
-
-        public async Task<IEnumerable<InventarioStockDTO>> ObtenerStockPorProductosYSucursalAsync(IEnumerable<int> productoIds, int sucursalId)
-        {
-            if (productoIds == null || !productoIds.Any())
-                throw new ArgumentException("La lista de productos no puede estar vacía.");
-
-            if (sucursalId <= 0)
-                throw new ArgumentException("El ID de la Sucursal debe ser un número entero positivo.");
-
-            try
-            {
-                var stocks = await _repository.ObtenerStockPorProductosYSucursalAsync(productoIds, sucursalId);
-
-                var stockDtos = stocks.Select(s => new InventarioStockDTO
-                {
-                    ProductoID = s.ProductoID,
-                    Stock = s.Stock
-                });
-
-                return stockDtos;
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Error al obtener el stock de los productos en la Sucursal.", ex);
-            }
-        }
-
-
-        public async Task ReducirStockAsync(int sucursalId, List<(int productoId, int cantidad)> productosVendidos)
-        {
-            foreach (var (productoId, cantidad) in productosVendidos)
-            {
-                var inventario = await _repository.ObtenerPorProductoYSucursalAsync(productoId, sucursalId);
-
-                if (inventario is null)
-                    throw new KeyNotFoundException($"No existe inventario para el producto {productoId} en la sucursal {sucursalId}.");
-
-                if (inventario.Stock < cantidad)
-                    throw new InvalidOperationException($"Stock insuficiente para el producto {productoId}. Stock actual: {inventario.Stock}, requerido: {cantidad}");
-
-                inventario.Stock -= cantidad;
-                await _repository.ActualizarAsync(inventario);
-            }
+            var existing = await repository.ObtenerPorProductoYSucursalAsync(item.ProductoID, item.SucursalID);
+            
+            if (existing is null) 
+                additions.Add(new Inventario { ProductoID = item.ProductoID, SucursalID = item.SucursalID, Stock = item.Stock, Activo = true });
+            else existing.Stock = item.Stock;
         }
         
-        public async Task AumentarStockAsync(int sucursalId, List<(int productoId, int cantidad)> productosVendidos)
+        if (additions.Count > 0) 
+            await repository.AgregarAsync(additions);
+    });
+
+    public Task ActualizarAsync(List<InventarioPutDTO> items) => store.ExecuteAsync(async () =>
+    {
+        if (items is null 
+            || items.Count == 0 
+            || items.Any(i => i is null 
+            || i.InventarioID <= 0 
+            || i.Stock < 0) 
+            || items.Select(i => i.InventarioID).Distinct().Count() != items.Count)
+            throw new ArgumentException("Inventarios inválidos o repetidos.");
+        
+        foreach (var item in items)
         {
-            foreach (var (productoId, cantidad) in productosVendidos)
-            {
-                var inventario = await _repository.ObtenerPorProductoYSucursalAsync(productoId, sucursalId);
-
-                if (inventario is null)
-                    throw new KeyNotFoundException($"No existe inventario para el producto {productoId} en la sucursal {sucursalId}.");
-
-                inventario.Stock += cantidad;
-                await _repository.ActualizarAsync(inventario);
-            }
+            var existing = await repository.ObtenerPorIdAsync(item.InventarioID) ?? throw new KeyNotFoundException("El inventario no existe.");
+            access.Require(existing.SucursalID);
+            existing.Stock = item.Stock;
         }
+    });
 
+    public Task ActivarAsync(int id) => SetActive(id, true);
+    public Task DesactivarAsync(int id) => SetActive(id, false);
+    
+    private Task SetActive(int id, bool active) => store.ExecuteAsync(async () =>
+    {
+        var inventory = await repository.ObtenerPorIdAsync(id) ?? throw new KeyNotFoundException("El inventario no existe.");
+        access.Require(inventory.SucursalID);
+        inventory.Activo = active;
+    });
+    
+    public async Task<IEnumerable<InventarioDTO>> ObtenerInventariosPorProducto(int productId)
+    {
+        _ = access.UserId;
+        var items = await repository.ObtenerInventariosPorProducto(productId);
+        return items.Where(i => access.IsAdministrator || i.SucursalID == access.Resolve(null)).Select(i => new InventarioDTO
+        { InventarioID = i.InventarioID, SucursalID = i.SucursalID, SucursalNombre = i.Sucursal.Nombre, Stock = i.Stock }).ToArray();
     }
+    
+    public IEnumerable<InventarioSucursalDTO> ObtenerInventariosPorSucursal(int branchId)
+    {
+        access.Require(branchId);
+        return _queries.ObtenerInventariosPorSucursal(branchId);
+    }
+    
+    public async Task<InventarioPutDTO?> ObtenerPorProductoYSucursalAsync(int productId, int branchId)
+    {
+        access.Require(branchId);
+        var inventory = await repository.ObtenerPorProductoYSucursalAsync(productId, branchId);
+        return inventory is null ? null : new InventarioPutDTO { InventarioID = inventory.InventarioID, Stock = inventory.Stock };
+    }
+
+    public async Task<IEnumerable<InventarioStockDTO>> ObtenerStockPorProductosYSucursalAsync(IEnumerable<int> ids, int branchId)
+    {
+        access.Require(branchId);
+        return await _queries.ObtenerStockPorProductosYSucursalAsync(ids, branchId);
+    }
+    
+    public Task ReducirStockAsync(int branchId, List<(int productoId, int cantidad)> items) => Move(branchId, items, -1);
+    public Task AumentarStockAsync(int branchId, List<(int productoId, int cantidad)> items) => Move(branchId, items, 1);
+    
+    private Task Move(int branchId, List<(int productoId, int cantidad)> items, int direction) => store.ExecuteAsync(async () =>
+    {
+        access.Require(branchId);
+        if (items is null || items.Count == 0 || items.Any(i => i.productoId <= 0 || i.cantidad <= 0))
+            throw new ArgumentException("Cantidades inválidas.");
+        foreach (var group in items.GroupBy(i => i.productoId).OrderBy(g => g.Key))
+        {
+            var quantity = group.Sum(i => i.cantidad);
+            var inventory = await repository.ObtenerPorProductoYSucursalAsync(group.Key, branchId)
+                ?? throw new KeyNotFoundException("El inventario no existe.");
+            if (!inventory.Activo || direction < 0 && inventory.Stock < quantity) throw new ArgumentException("Stock insuficiente o inactivo.");
+            inventory.Stock = checked(inventory.Stock + direction * quantity);
+        }
+    });
 }

@@ -1,5 +1,4 @@
-﻿using Microsoft.EntityFrameworkCore;
-using Entities.Productos;
+﻿using Entities.Productos;
 using Data.Repositories.Interfaces.Productos;
 using Business.Interfaces.Productos;
 
@@ -31,25 +30,11 @@ namespace Business.Services.Productos
                     return;
                 }
 
-                throw new InvalidOperationException($"Ya existe una Categoria activa con el nombre '{nombre}'.");
+                throw new Common.Shared.ConflictException($"Ya existe una Categoria activa con el nombre '{nombre}'.");
             }
 
-            try
-            {
-                await _repository.AgregarAsync(new CategoriaProducto { Nombre = nombre, Activo = true });
-            }
-            catch (ArgumentException ex)
-            {
-                throw new ArgumentException(ex.Message);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException("Error inesperado al agregar la Categoria.", ex);
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Ocurrió un error interno al agregar la Categoria.", ex);
-            }
+            await _repository.AgregarAsync(new CategoriaProducto { Nombre = nombre, Activo = true });
+
         }
 
         public async Task ActualizarAsync(int id, string nuevoNombre)
@@ -62,35 +47,18 @@ namespace Business.Services.Productos
 
             nuevoNombre = nuevoNombre.Trim();
 
-            try
-            {
-                bool existe = await _repository.ExistePorIdAsync(id);
+            bool existe = await _repository.ExistePorIdAsync(id);
 
-                if (!existe)
-                    throw new KeyNotFoundException($"La Categoria no existe.");
+            if (!existe)
+                throw new KeyNotFoundException($"La Categoria no existe.");
 
-                var categoriaDuplicada = await _repository.ObtenerPorIdAsync(id);
-                if (categoriaDuplicada is not null && categoriaDuplicada.CategoriaProductoID != id)
-                    throw new InvalidOperationException($"Ya existe una Marca con el nombre '{nuevoNombre}', incluso si está inactiva.");
+            var categoriaDuplicada = await _repository.ObtenerPorNombreAsync(nuevoNombre);
+            
+            if (categoriaDuplicada is not null && categoriaDuplicada.CategoriaProductoID != id)
+                throw new Common.Shared.ConflictException($"Ya existe una Marca con el nombre '{nuevoNombre}', incluso si está inactiva.");
 
-                await _repository.ActualizarAsync(new CategoriaProducto { CategoriaProductoID = id, Nombre = nuevoNombre });
-            }
-            catch (KeyNotFoundException ex)
-            {
-                throw new KeyNotFoundException(ex.Message);
-            }
-            catch (ArgumentException ex)
-            {
-                throw new ArgumentException(ex.Message);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException("Error inesperado al actualizar la Marca.", ex);
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Ocurrió un error interno al actualizar la Marca.", ex);
-            }
+            await _repository.ActualizarAsync(new CategoriaProducto { CategoriaProductoID = id, Nombre = nuevoNombre });
+
         }
 
         public async Task ActivarAsync(int id)
@@ -98,19 +66,13 @@ namespace Business.Services.Productos
             if (id <= 0)
                 throw new ArgumentException("El ID de la Categoria debe ser un número entero positivo.");
 
-            try
-            {
-                bool existe = await _repository.ExistePorIdAsync(id);
+            bool existe = await _repository.ExistePorIdAsync(id);
 
-                if (!existe)
-                    throw new KeyNotFoundException($"La Categoria no existe.");
+            if (!existe)
+                throw new KeyNotFoundException($"La Categoria no existe.");
 
-                await _repository.ActivarAsync(id);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException($"Error al activar la Categoria", ex);
-            }
+            await _repository.ActivarAsync(id);
+
         }
 
         public async Task DesactivarAsync(int id)
@@ -118,31 +80,19 @@ namespace Business.Services.Productos
             if (id <= 0)
                 throw new ArgumentException("El ID de la Categoria debe ser un número entero positivo.");
 
-            try
-            {
-                bool existe = await _repository.ExistePorIdAsync(id);
+            bool existe = await _repository.ExistePorIdAsync(id);
 
-                if (!existe)
-                    throw new KeyNotFoundException($"La Categoria no existe.");
+            if (!existe)
+                throw new KeyNotFoundException($"La Categoria no existe.");
 
-                await _repository.DesactivarAsync(id);
-            }
-            catch (DbUpdateException ex)
-            {
-                throw new InvalidOperationException($"Error al desactivar la Categoria", ex);
-            }
+            await _repository.DesactivarAsync(id);
+
         }
 
         public async Task<IEnumerable<CategoriaProducto>> ObtenerTodosAsync()
         {
-            try
-            {
-                return await _repository.ObtenerTodosAsync();
-            }
-            catch (Exception ex)
-            {
-                throw new InvalidOperationException("Error al obtener las categorias.", ex);
-            }
+            return await _repository.ObtenerTodosAsync();
+
         }
     }
 }

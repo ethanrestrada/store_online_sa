@@ -75,9 +75,10 @@ namespace Data.Repositories.Implementations.Productos
 
         private async Task ActualizarEstadoAsync(int id, bool nuevoEstado)
         {
-            var marcaParcial = new Marca { MarcaID = id, Activo = nuevoEstado };
-         
-            _context.Marcas.Attach(marcaParcial);
+            var marcaParcial = await _context.Marcas.FindAsync(id) ?? throw new KeyNotFoundException("La marca no existe.");
+            marcaParcial.Activo = nuevoEstado;
+
+
             _context.Entry(marcaParcial).Property(m => m.Activo).IsModified = true;
 
             await _context.SaveChangesAsync();

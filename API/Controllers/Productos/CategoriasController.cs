@@ -1,7 +1,7 @@
-﻿using Business.Interfaces.Productos;
+﻿using Microsoft.AspNetCore.Authorization;
+using Business.Interfaces.Productos;
 using Entities.Productos;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers.Productos
 {
@@ -16,35 +16,19 @@ namespace API.Controllers.Productos
             _service = service;
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPost]
         public async Task<IActionResult> Agregar([FromBody] string nombre)
         {
             if (string.IsNullOrWhiteSpace(nombre))
                 return BadRequest("El nombre de la Categoria no puede estar vacío.");
 
-            try
-            {
-                await _service.AgregarAsync(nombre);
-                return Ok("Categoria agregada correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.AgregarAsync(nombre);
+            return Ok("Categoria agregada correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Actualizar(int id, [FromBody] string nuevoNombre)
         {
@@ -54,108 +38,43 @@ namespace API.Controllers.Productos
             if (string.IsNullOrWhiteSpace(nuevoNombre))
                 return BadRequest("El nuevo nombre de la Categoria no puede estar vacío.");
 
-            try
-            {
-                await _service.ActualizarAsync(id, nuevoNombre);
-                return Ok($"La Categoria ha sido actualizada correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(id, nuevoNombre);
+            return Ok($"La Categoria ha sido actualizada correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/activar")]
         public async Task<IActionResult> Activar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID de la Categoria no es válido.");
 
-            try
-            {
-                await _service.ActivarAsync(id);
-                return Ok($"La Categoria ha sido activada correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(id);
+            return Ok($"La Categoria ha sido activada correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/desactivar")]
-        public async Task<IActionResult> Desactivar(int id) 
+        public async Task<IActionResult> Desactivar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID de la Categoria no es válido.");
 
-            try
-            {
-                await _service.DesactivarAsync(id);
-                return Ok($"La Categoria ha sido desactivada correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(id);
+            return Ok($"La Categoria ha sido desactivada correctamente.");
+
         }
 
+        [AllowAnonymous]
         [HttpGet]
         public async Task<ActionResult<IEnumerable<CategoriaProducto>>> ObtenerTodos()
         {
-            try
-            {
-                var response = await _service.ObtenerTodosAsync();
+            var response = await _service.ObtenerTodosAsync();
 
-                return Ok(response);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            return Ok(response);
+
         }
     }
 }

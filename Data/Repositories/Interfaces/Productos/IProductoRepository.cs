@@ -15,7 +15,5 @@ namespace Data.Repositories.Interfaces.Productos
         IQueryable<Producto> ObtenerTodos();
         IQueryable<Producto> ObtenerProductosPromocionBase();
         IQueryable<Producto> ObtenerProductosConInventarioBase(int sucursalID);
-        Task<List<(Producto Producto, int Stock, int SucursalID)>> ObtenerProductosBajoStockAsync(int? sucursalId = null, int limite = 20);
-        Task<List<(Producto Producto, int CantidadVendida)>> ObtenerTopProductosMasVendidosAsync(int? sucursalId = null, int top = 100);
     }
 }

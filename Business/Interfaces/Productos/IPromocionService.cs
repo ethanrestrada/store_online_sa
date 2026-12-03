@@ -1,5 +1,6 @@
-﻿using Entities.Productos;
-using Business.DTOs;
+﻿using Common.Shared;
+using Entities.Productos;
+using Common.DTOs;
 using Business.Shared;
 
 namespace Business.Interfaces.Productos

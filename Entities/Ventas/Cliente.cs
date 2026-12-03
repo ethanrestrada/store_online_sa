@@ -9,6 +9,7 @@
         public string Direccion { get; set; } = string.Empty;
         public string ImagenUrl { get; set; } = string.Empty;
         public string NombreUsuario { get; set; } = string.Empty;
+        [System.Text.Json.Serialization.JsonIgnore]
         public string Contrasena { get; set; } = string.Empty;
         public DateTime FechaRegistro { get; set; }
         public bool Activo { get; set; }

@@ -1,4 +1,4 @@
-﻿using Business.DTOs;
+﻿using Common.DTOs;
 using Business.Shared;
 
 namespace Business.Interfaces.Ventas

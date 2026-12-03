@@ -1,8 +1,7 @@
-﻿using Business.DTOs;
+﻿using Common.DTOs;
 using Business.Interfaces.Ventas;
 using Business.Shared;
 using Microsoft.AspNetCore.Mvc;
-using Microsoft.EntityFrameworkCore;
 
 namespace API.Controllers.Ventas
 {
@@ -23,27 +22,9 @@ namespace API.Controllers.Ventas
             if (detalles is null || detalles.Count == 0)
                 return BadRequest("Ningún detalle para agregar");
 
-            try
-            {
-                await _service.AgregarAsync(detalles);
-                return Ok("Detalles agregados correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.AgregarAsync(detalles);
+            return Ok("Detalles agregados correctamente.");
+
         }
 
         [HttpPut]
@@ -52,31 +33,9 @@ namespace API.Controllers.Ventas
             if (detalles == null || detalles.Count == 0)
                 return BadRequest("Ningún detalle para actualizar.");
 
-            try
-            {
-                await _service.ActualizarAsync(detalles);
-                return Ok("Detalles actualizados correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(detalles);
+            return Ok("Detalles actualizados correctamente.");
+
         }
 
         [HttpPatch("activar")]
@@ -85,27 +44,9 @@ namespace API.Controllers.Ventas
             if (ids is null || !ids.Any())
                 return BadRequest("Debe proporcionar al menos un ID válido de Producto de la Venta.");
 
-            try
-            {
-                await _service.ActivarAsync(ids);
-                return Ok($"El Detalle ha sido activado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(ids);
+            return Ok($"El Detalle ha sido activado correctamente.");
+
         }
 
         [HttpPatch("desactivar")]
@@ -114,27 +55,9 @@ namespace API.Controllers.Ventas
             if (ids is null || !ids.Any())
                 return BadRequest("Debe proporcionar al menos un ID válido de Producto de la Venta.");
 
-            try
-            {
-                await _service.DesactivarAsync(ids);
-                return Ok($"El Detalle ha sido desactivado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(ids);
+            return Ok($"El Detalle ha sido desactivado correctamente.");
+
         }
 
         [HttpGet("{ventaId}")]
@@ -143,16 +66,10 @@ namespace API.Controllers.Ventas
             if (ventaId <= 0)
                 return BadRequest($"El ID de la Venta no es válido.");
 
-            try
-            {
-                var response = await _service.ObtenerDetallesPaginadosPorVenta(ventaId);
+            var response = await _service.ObtenerDetallesPaginadosPorVenta(ventaId);
 
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            return Ok(response);
+
         }
     }
 }

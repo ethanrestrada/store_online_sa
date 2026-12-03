@@ -1,7 +1,8 @@
-﻿using Microsoft.EntityFrameworkCore;
+﻿using Common.Shared;
+using Microsoft.AspNetCore.Authorization;
 using Microsoft.AspNetCore.Mvc;
 using Business.Shared;
-using Business.DTOs;
+using Common.DTOs;
 using Business.Interfaces.Productos;
 
 namespace API.Controllers.Productos
@@ -17,38 +18,22 @@ namespace API.Controllers.Productos
             _service = service;
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPost]
         public async Task<IActionResult> Agregar([FromBody] ProductoPostDTO producto)
         {
-            if(producto is null)
+            if (producto is null)
                 return BadRequest("El Producto no puede ser nulo.");
 
             if (producto.Inventarios.Count == 0)
                 return BadRequest("Al menos un Inventario inicial es requerido.");
-           
-            try
-            {
-                await _service.AgregarAsync(producto);
-                return Ok("Producto agregado correctamente.");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+
+            await _service.AgregarAsync(producto);
+            return Ok("Producto agregado correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Actualizar(int id, [FromBody] ProductoAlterDTO producto)
         {
@@ -58,149 +43,58 @@ namespace API.Controllers.Productos
             if (id <= 0)
                 return BadRequest($"El ID del Producto no es válido.");
 
-            try
-            {
-                await _service.ActualizarAsync(id, producto);
-                return Ok($"El Producto ha sido actualizado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (DbUpdateException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActualizarAsync(id, producto);
+            return Ok($"El Producto ha sido actualizado correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/activar")]
         public async Task<IActionResult> Activar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID del Producto no es válido.");
 
-            try
-            {
-                await _service.ActivarAsync(id);
-                return Ok($"El Producto ha sido activado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.ActivarAsync(id);
+            return Ok($"El Producto ha sido activado correctamente.");
+
         }
 
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPatch("{id}/desactivar")]
         public async Task<IActionResult> Desactivar(int id)
         {
             if (id <= 0)
                 return BadRequest($"El ID del Producto no es válido.");
 
-            try
-            {
-                await _service.DesactivarAsync(id);
-                return Ok($"El Producto ha sido desactivado correctamente.");
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex}" });
-            }
+            await _service.DesactivarAsync(id);
+            return Ok($"El Producto ha sido desactivado correctamente.");
+
         }
 
         [HttpGet("{id}")]
         public async Task<ActionResult<ProductoGetDTO?>> ObtenerPorId(int id)
         {
-            try
-            {
-                var response = await _service.ObtenerPorIdAsync(id);
+            var response = await _service.ObtenerPorIdAsync(id);
 
-                if (response is null)
-                    return NotFound($"No se encontró el Producto.");
+            if (response is null)
+                return NotFound($"No se encontró el Producto.");
 
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            return Ok(response);
+
         }
 
+        [AllowAnonymous]
         [HttpGet("{id}/cliente")]
         public async Task<ActionResult<ProductoClienteGetDTO?>> ObtenerPorIdParaCliente(int id)
         {
-            try
-            {
-                var response = await _service.ObtenerPorIdParaClienteAsync(id);
+            var response = await _service.ObtenerPorIdParaClienteAsync(id);
 
-                if (response is null)
-                    return NotFound($"No se encontró el Producto.");
+            if (response is null)
+                return NotFound($"No se encontró el Producto.");
 
-                return Ok(response);
-            }
-            catch (KeyNotFoundException ex)
-            {
-                return NotFound($"{ex.Message}");
-            }
-            catch (ArgumentException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            return Ok(response);
+
         }
 
         [HttpGet("admin")]
@@ -213,25 +107,15 @@ namespace API.Controllers.Productos
             [FromQuery] int? marca = null,
             [FromQuery] int? categoria = null)
         {
-            try
-            {
-                if (pageNumber <= 0) pageNumber = 1;
-                if (pageSize <= 0) pageSize = 10;
+            Common.Shared.Pagination.Validate(pageNumber, pageSize);
 
-                var response = await _service.ObtenerRegistrosPaginadosParaUsuariosAsync(
-                    filtro, pageNumber, pageSize, orderBy, busqueda, marca, categoria);
-                return Ok(response);
-            }
-            catch (InvalidOperationException ex)
-            {
-                return BadRequest($"{ex.Message}");
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerRegistrosPaginadosParaUsuariosAsync(
+                filtro, pageNumber, pageSize, orderBy, busqueda, marca, categoria);
+            return Ok(response);
+
         }
 
+        [AllowAnonymous]
         [HttpGet("cliente")]
         public async Task<ActionResult<PagedResult<ProductoParaClienteDTO>>> GetProductosParaClientes(
             [FromQuery] int precioMin = 0,
@@ -243,21 +127,15 @@ namespace API.Controllers.Productos
             [FromQuery] List<string>? categorias = null,
             [FromQuery] List<string>? marcas = null)
         {
-            try
-            {
-                if (pageNumber <= 0) pageNumber = 1;
-                if (pageSize <= 0) pageSize = 10;
+            Common.Shared.Pagination.Validate(pageNumber, pageSize);
 
-                var response = await _service.ObtenerRegistrosPaginadosParaClientesAsync(
-                    precioMin, precioMax, pageNumber, pageSize, orderBy, busqueda, categorias, marcas);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerRegistrosPaginadosParaClientesAsync(
+                precioMin, precioMax, pageNumber, pageSize, orderBy, busqueda, categorias, marcas);
+            return Ok(response);
+
         }
 
+        [AllowAnonymous]
         [HttpGet("marcas")]
         public async Task<ActionResult<IEnumerable<MarcaDTO>>> ObtenerMarcas(
             [FromQuery] List<string>? categorias = null,
@@ -265,18 +143,13 @@ namespace API.Controllers.Productos
             [FromQuery] int precioMax = 40000,
             [FromQuery] string? busqueda = null)
         {
-            try
-            {
-                var response = await _service.ObtenerMarcasFiltradasPorProductosAsync(
-                    categorias, precioMin, precioMax, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerMarcasFiltradasPorProductosAsync(
+                categorias, precioMin, precioMax, busqueda);
+            return Ok(response);
+
         }
 
+        [AllowAnonymous]
         [HttpGet("categorias")]
         public async Task<ActionResult<IEnumerable<CategoriaDTO>>> ObtenerCategorias(
             [FromQuery] List<string>? categorias = null,
@@ -284,16 +157,10 @@ namespace API.Controllers.Productos
             [FromQuery] int precioMax = 40000,
             [FromQuery] string? busqueda = null)
         {
-            try
-            {
-                var response = await _service.ObtenerCategoriasFiltradasPorProductosAsync(
-                    categorias, precioMin, precioMax, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = await _service.ObtenerCategoriasFiltradasPorProductosAsync(
+                categorias, precioMin, precioMax, busqueda);
+            return Ok(response);
+
         }
 
         [HttpGet("buscar")]
@@ -301,17 +168,11 @@ namespace API.Controllers.Productos
             [FromQuery] string? busqueda = null
             )
         {
-            try
-            {
-                var response =  _service.BuscarProductos(busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = _service.BuscarProductos(busqueda);
+            return Ok(response);
+
         }
-        
+
         [HttpGet("venta-buscar")]
         public ActionResult<IEnumerable<ProductoConPromocionDTO>> BuscarConPromocion(
             [FromQuery] int sucursalId = 0,
@@ -320,17 +181,11 @@ namespace API.Controllers.Productos
         {
             if (sucursalId <= 0)
                 return BadRequest($"El ID de la Sucursal no es válido.");
-            try
-            {
-                var response =  _service.BuscarProductosConPromocion(sucursalId, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = _service.BuscarProductosConPromocion(sucursalId, busqueda);
+            return Ok(response);
+
         }
-        
+
         [HttpGet("cotizacion-buscar")]
         public ActionResult<IEnumerable<ProductoConPromocionDTO>> BuscarConPromocionCotizacion(
             [FromQuery] int sucursalId = 0,
@@ -339,17 +194,11 @@ namespace API.Controllers.Productos
         {
             if (sucursalId <= 0)
                 return BadRequest($"El ID de la Sucursal no es válido.");
-            try
-            {
-                var response =  _service.BuscarProductosConPromocionCotizacion(sucursalId, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = _service.BuscarProductosConPromocionCotizacion(sucursalId, busqueda);
+            return Ok(response);
+
         }
-        
+
         [HttpGet("traslado-buscar")]
         public ActionResult<IEnumerable<ProductoConPromocionDTO>> BuscarDisponibles(
             [FromQuery] int sucursalId = 0,
@@ -357,15 +206,9 @@ namespace API.Controllers.Productos
         {
             if (sucursalId <= 0)
                 return BadRequest($"El ID de la Sucursal no es válido.");
-            try
-            {
-                var response =  _service.BuscarProductosConInventario(sucursalId, busqueda);
-                return Ok(response);
-            }
-            catch (Exception ex)
-            {
-                return StatusCode(500, new { mensaje = $"Ocurrió un error interno: {ex.Message}" });
-            }
+            var response = _service.BuscarProductosConInventario(sucursalId, busqueda);
+            return Ok(response);
+
         }
 
         [HttpGet("top-vendidos")]
@@ -383,9 +226,9 @@ namespace API.Controllers.Productos
         }
 
         [HttpGet("reporte-mensual")]
-        public async Task<IActionResult> ReporteMensual(int? sucursalId = null, int? mes = null)
+        public async Task<IActionResult> ReporteMensual(int? sucursalId = null, int? mes = null, int? anio = null)
         {
-            var productos = await _service.ObtenerProductosMasVendidosPorMesAsync(sucursalId, mes);
+            var productos = await _service.ObtenerProductosMasVendidosPorMesAsync(sucursalId, mes, anio);
             return Ok(productos);
         }
     }

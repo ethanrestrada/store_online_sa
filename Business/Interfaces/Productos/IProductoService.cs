@@ -1,4 +1,5 @@
-﻿using Business.DTOs;
+﻿using Common.Shared;
+using Common.DTOs;
 using Business.Shared;
 using Entities.Productos;
 
@@ -49,6 +50,6 @@ namespace Business.Interfaces.Productos
 
         Task<List<ProductoMasVendidoDTO>> ObtenerTopProductosMasVendidosAsync(int? sucursalId = null, int top = 100);
         Task<List<ProductoBajoStockDTO>> ObtenerProductosBajoStockAsync(int? sucursalId = null, int limite = 20);
-        Task<List<ProductoVentasMensualesDTO>> ObtenerProductosMasVendidosPorMesAsync(int? sucursalId = null, int? mes = null);
+        Task<List<ProductoVentasMensualesDTO>> ObtenerProductosMasVendidosPorMesAsync(int? sucursalId = null, int? mes = null, int? anio = null);
     }
 }
