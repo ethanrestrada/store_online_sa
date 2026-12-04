@@ -214,10 +214,19 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     public async Task Concurrent_creations_have_unique_persisted_series()
     {
         var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
-        var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.PostAsJsonAsync("/api/Ventas", Sale(1))));
-        foreach (var response in responses) Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        const int rounds = 5;
+        for (var round = 0; round < rounds; round++)
+        {
+            var responses = await Task.WhenAll(Enumerable.Range(0, 8).Select(_ => client.PostAsJsonAsync("/api/Ventas", Sale(1))));
+            foreach (var response in responses)
+            {
+                using (response)
+                    Assert.True(response.IsSuccessStatusCode,
+                        $"Round {round + 1}: {await response.Content.ReadAsStringAsync()}\n{string.Join(Environment.NewLine, factory.Errors)}");
+            }
+        }
         await using var db = postgres.Context(connection);
-        Assert.Equal(8, await db.Ventas.CountAsync()); Assert.Equal(8, await db.Ventas.Select(v => v.Serie).Distinct().CountAsync());
+        Assert.Equal(8 * rounds, await db.Ventas.CountAsync()); Assert.Equal(8 * rounds, await db.Ventas.Select(v => v.Serie).Distinct().CountAsync());
         var sales = await db.Ventas.Include(v => v.Detalles).ToListAsync();
         Assert.All(sales, sale =>
         {
@@ -225,8 +234,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             Assert.Equal(90m, sale.Total);
             Assert.Equal(1, sale.Detalles.Single().Cantidad);
         });
-        Assert.Equal(8, await db.DetallesVenta.CountAsync());
-        Assert.Equal(8, await db.Logs.CountAsync(l => l.Accion == "Registro de Venta"));
+        Assert.Equal(8 * rounds, await db.DetallesVenta.CountAsync());
+        Assert.Equal(8 * rounds, await db.Logs.CountAsync(l => l.Accion == "Registro de Venta"));
         Assert.Equal(10, await Stock(connection));
     }
 

@@ -100,9 +100,14 @@ public sealed partial class CommercePostgresTests
         foreach (var client in new[] { other, wrongBranch }) {
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync($"/api/pedidos/{order.PedidoID}")).StatusCode);
             Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync($"/api/pedidos/{order.PedidoID}/anular", new { })).StatusCode);
-            var list = await client.GetFromJsonAsync<JsonElement>("/api/pedidos?clienteID=1&sucursalID=1");
-            Assert.Equal(0, list.GetProperty("totalCount").GetInt32());
         }
+        // Customers cannot replace the token owner via query parameters.
+        var otherList = await other.GetFromJsonAsync<JsonElement>("/api/pedidos?clienteID=1&sucursalID=1");
+        Assert.Equal(0, otherList.GetProperty("totalCount").GetInt32());
+        // An explicit foreign branch is forbidden; omitting it lists the manager's own branch.
+        Assert.Equal(HttpStatusCode.Forbidden, (await wrongBranch.GetAsync("/api/pedidos?sucursalID=1")).StatusCode);
+        var ownBranchList = await wrongBranch.GetFromJsonAsync<JsonElement>("/api/pedidos");
+        Assert.Equal(0, ownBranchList.GetProperty("totalCount").GetInt32());
         Assert.Equal(HttpStatusCode.OK, (await admin.GetAsync($"/api/pedidos/{order.PedidoID}")).StatusCode);
         for (var i = 0; i < 2; i++) Assert.Equal(HttpStatusCode.OK, (await owner.PostAsJsonAsync($"/api/pedidos/{order.PedidoID}/anular", new { })).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PostAsJsonAsync($"/api/pedidos/{order.PedidoID}/convertir", new { })).StatusCode);
