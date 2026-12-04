@@ -29,15 +29,16 @@ namespace Business.Services.Productos
         {
             ArgumentNullException.ThrowIfNull(productoDTO);
 
-            if (productoDTO.Inventarios is null 
-                || productoDTO.Inventarios.Count == 0 
-                || productoDTO.Inventarios.Any(i => i is null 
-                || i.Stock < 0) 
+            if (productoDTO.Inventarios is null
+                || productoDTO.Inventarios.Count == 0
+                || productoDTO.Inventarios.Any(i => i is null
+                || i.Stock < 0)
                 || productoDTO.Inventarios.Select(i => i.SucursalID).Distinct().Count() != productoDTO.Inventarios.Count)
                 throw new ArgumentException("Inventarios inválidos o repetidos.");
-            
-            foreach (var inventory in productoDTO.Inventarios) _access.Require(inventory.SucursalID);
-            
+
+            foreach (var inventory in productoDTO.Inventarios)
+                _access.Require(inventory.SucursalID);
+
             await ValidarProductoAsync(productoDTO);
 
             if (productoDTO.Inventarios.Count == 0)
@@ -70,34 +71,35 @@ namespace Business.Services.Productos
 
         public async Task ActualizarAsync(int id, ProductoAlterDTO productoDTO)
         {
-            await _store.ExecuteAsync(async () => {
-            if (id <= 0)
-                throw new ArgumentException("El ID del Producto debe ser un número entero positivo.");
-
-            await ValidarProductoAsync(productoDTO, id);
-
-
-            bool existe = await _repository.ExistePorIdAsync(id);
-
-            if (!existe)
-                throw new KeyNotFoundException($"El Producto no existe.");
-
-            var producto = new Producto
+            await _store.ExecuteAsync(async () =>
             {
-                ProductoID = id,
-                Nombre = productoDTO.Nombre.Trim(),
-                Descripcion = productoDTO.Descripcion.Trim(),
-                Sku = productoDTO.Sku.Trim(),
-                PrecioUnitario = productoDTO.PrecioUnitario,
-                ImagenUrl = productoDTO.ImagenUrl.Trim(),
-                MarcaID = productoDTO.MarcaID,
-                CategoriaProductoID = productoDTO.CategoriaProductoID,
-            };
+                if (id <= 0)
+                    throw new ArgumentException("El ID del Producto debe ser un número entero positivo.");
 
-            await _repository.ActualizarAsync(producto);
+                await ValidarProductoAsync(productoDTO, id);
 
-            if (productoDTO.Inventario is not null)
-                await _inventory.AgregarAsync([new InventarioPostDTO {
+
+                bool existe = await _repository.ExistePorIdAsync(id);
+
+                if (!existe)
+                    throw new KeyNotFoundException($"El Producto no existe.");
+
+                var producto = new Producto
+                {
+                    ProductoID = id,
+                    Nombre = productoDTO.Nombre.Trim(),
+                    Descripcion = productoDTO.Descripcion.Trim(),
+                    Sku = productoDTO.Sku.Trim(),
+                    PrecioUnitario = productoDTO.PrecioUnitario,
+                    ImagenUrl = productoDTO.ImagenUrl.Trim(),
+                    MarcaID = productoDTO.MarcaID,
+                    CategoriaProductoID = productoDTO.CategoriaProductoID,
+                };
+
+                await _repository.ActualizarAsync(producto);
+
+                if (productoDTO.Inventario is not null)
+                    await _inventory.AgregarAsync([new InventarioPostDTO {
                     ProductoID = id, SucursalID = productoDTO.Inventario.SucursalID, Stock = productoDTO.Inventario.Stock
                 }]);
             });
@@ -215,22 +217,28 @@ namespace Business.Services.Productos
 
         public async Task<List<ProductoMasVendidoDTO>> ObtenerTopProductosMasVendidosAsync(int? sucursalId = null, int top = 100)
         {
-            if (!_access.IsAdministrator) sucursalId = _access.Resolve(sucursalId);
-            else if (sucursalId.HasValue) _access.Require(sucursalId.Value);
+            if (!_access.IsAdministrator)
+                sucursalId = _access.Resolve(sucursalId);
+            else if (sucursalId.HasValue)
+                _access.Require(sucursalId.Value);
             return await _queries.ObtenerTopProductosMasVendidosAsync(sucursalId, top);
         }
 
         public async Task<List<ProductoBajoStockDTO>> ObtenerProductosBajoStockAsync(int? sucursalId = null, int limite = 20)
         {
-            if (!_access.IsAdministrator) sucursalId = _access.Resolve(sucursalId);
-            else if (sucursalId.HasValue) _access.Require(sucursalId.Value);
+            if (!_access.IsAdministrator)
+                sucursalId = _access.Resolve(sucursalId);
+            else if (sucursalId.HasValue)
+                _access.Require(sucursalId.Value);
             return await _queries.ObtenerProductosBajoStockAsync(sucursalId, limite);
         }
 
         public async Task<List<ProductoVentasMensualesDTO>> ObtenerProductosMasVendidosPorMesAsync(int? sucursalId = null, int? mes = null, int? anio = null)
         {
-            if (!_access.IsAdministrator) sucursalId = _access.Resolve(sucursalId);
-            else if (sucursalId.HasValue) _access.Require(sucursalId.Value);
+            if (!_access.IsAdministrator)
+                sucursalId = _access.Resolve(sucursalId);
+            else if (sucursalId.HasValue)
+                _access.Require(sucursalId.Value);
             return await _queries.ObtenerProductosMasVendidosPorMesAsync(sucursalId, mes, anio);
         }
 

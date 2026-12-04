@@ -26,20 +26,22 @@ namespace Data.Repositories.Implementations.Carritos
         public async Task ActualizarAsync(Carrito carrito)
         {
             ArgumentNullException.ThrowIfNull(carrito);
-            
+
             var stored = await _context.Carritos.Include(c => c.Detalles).SingleOrDefaultAsync(c => c.CarritoID == carrito.CarritoID)
                 ?? throw new KeyNotFoundException("El carrito no existe.");
-            
+
             stored.Total = carrito.Total;
-            
+
             _context.RemoveRange(stored.Detalles);
-            
-            stored.Detalles = carrito.Detalles.Select(d => new DetalleCarrito{ 
-                ProductoID = d.ProductoID, 
-                Cantidad = d.Cantidad, 
-                PrecioUnitario = d.PrecioUnitario, 
-                Subtotal = d.Subtotal }).ToList();
-            
+
+            stored.Detalles = carrito.Detalles.Select(d => new DetalleCarrito
+            {
+                ProductoID = d.ProductoID,
+                Cantidad = d.Cantidad,
+                PrecioUnitario = d.PrecioUnitario,
+                Subtotal = d.Subtotal
+            }).ToList();
+
             await _context.SaveChangesAsync();
         }
 

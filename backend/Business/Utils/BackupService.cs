@@ -9,9 +9,9 @@ public sealed class BackupService(IDatabaseBackupExporter exporter, IBackupStora
 {
     public async Task GenerarBackupAsync(CancellationToken cancellationToken = default)
     {
-        if (!enabled) 
+        if (!enabled)
             throw new FeatureUnavailableException("Los respaldos están deshabilitados. Configure Backup:Enabled y sus opciones.");
-        
+
         if (!await executionLock.Semaphore.WaitAsync(0, cancellationToken))
             throw new ConflictException("Ya hay un respaldo en ejecución. Espere a que termine.");
         try

@@ -36,16 +36,18 @@ namespace Data.Repositories.Implementations.Cotizaciones
             cotizacionDb.Fecha = cotizacion.Fecha;
             cotizacionDb.TotalEstimado = cotizacion.TotalEstimado;
             cotizacionDb.Estado = cotizacion.Estado;
-            
+
             _context.RemoveRange(cotizacionDb.Detalles);
-            
+
             cotizacionDb.Detalles = cotizacion.Detalles.Select(d => new Entities.Cotizaciones.DetalleCotizacion
-            { ProductoID = d.ProductoID, 
-                Cantidad = d.Cantidad, 
-                PrecioUnitario = d.PrecioUnitario, 
-                Subtotal = d.Subtotal, 
-                ExistenciaDisponible = d.ExistenciaDisponible }).ToList();
-            
+            {
+                ProductoID = d.ProductoID,
+                Cantidad = d.Cantidad,
+                PrecioUnitario = d.PrecioUnitario,
+                Subtotal = d.Subtotal,
+                ExistenciaDisponible = d.ExistenciaDisponible
+            }).ToList();
+
             await _context.SaveChangesAsync();
         }
 
@@ -78,28 +80,43 @@ namespace Data.Repositories.Implementations.Cotizaciones
         {
             Pagination.Validate(pageNumber, pageSize);
             var query = _context.Cotizaciones.AsNoTracking();
-            if (clienteId.HasValue) query = query.Where(c => c.ClienteID == clienteId.Value);
-            if (sucursalId.HasValue) query = query.Where(c => c.SucursalID == sucursalId.Value);
-            if (estado is not null) query = query.Where(c => c.Estado == estado);
+            if (clienteId.HasValue)
+                query = query.Where(c => c.ClienteID == clienteId.Value);
+            if (sucursalId.HasValue)
+                query = query.Where(c => c.SucursalID == sucursalId.Value);
+            if (estado is not null)
+                query = query.Where(c => c.Estado == estado);
             if (!string.IsNullOrWhiteSpace(filtros?.Busqueda))
             {
                 var term = filtros.Busqueda.Trim().ToLowerInvariant();
                 var id = int.TryParse(term.TrimStart('#'), out var number) ? number : 0;
                 query = query.Where(c => c.CotizacionID == id || c.Cliente.Nombre.ToLower().Contains(term));
             }
-            if (filtros?.DesdeUtc is { } desde) query = query.Where(c => c.Fecha >= desde);
-            if (filtros?.HastaUtcExclusiva is { } hasta) query = query.Where(c => c.Fecha < hasta);
+            if (filtros?.DesdeUtc is { } desde)
+                query = query.Where(c => c.Fecha >= desde);
+            if (filtros?.HastaUtcExclusiva is { } hasta)
+                query = query.Where(c => c.Fecha < hasta);
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(c => c.Fecha).ThenByDescending(c => c.CotizacionID)
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize)
                 .Select(c => new CotizacionListadoDTO
                 {
-                    CotizacionID = c.CotizacionID, ClienteID = c.ClienteID, SucursalID = c.SucursalID,
-                    Fecha = c.Fecha, Estado = c.Estado, TotalEstimado = c.TotalEstimado,
-                    NombreCliente = c.Cliente.Nombre, NombreSucursal = c.Sucursal.Nombre
+                    CotizacionID = c.CotizacionID,
+                    ClienteID = c.ClienteID,
+                    SucursalID = c.SucursalID,
+                    Fecha = c.Fecha,
+                    Estado = c.Estado,
+                    TotalEstimado = c.TotalEstimado,
+                    NombreCliente = c.Cliente.Nombre,
+                    NombreSucursal = c.Sucursal.Nombre
                 }).ToArrayAsync();
             return new PagedResult<CotizacionListadoDTO>
-                { Items = items, TotalCount = total, PageNumber = pageNumber, PageSize = pageSize };
+            {
+                Items = items,
+                TotalCount = total,
+                PageNumber = pageNumber,
+                PageSize = pageSize
+            };
         }
 
         private async Task ActualizarEstadoAsync(int id, string nuevoEstado)

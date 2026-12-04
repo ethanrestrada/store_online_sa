@@ -93,7 +93,8 @@ public sealed class BackupTests
         var service = new Mock<IBackupService>();
         service.Setup(s => s.GenerarBackupAsync(It.IsAny<CancellationToken>())).Returns(() =>
         {
-            if (Interlocked.Increment(ref calls) == 1) throw new InvalidOperationException("simulated storage error");
+            if (Interlocked.Increment(ref calls) == 1)
+                throw new InvalidOperationException("simulated storage error");
             completed.TrySetResult();
             return Task.CompletedTask;
         });
@@ -101,13 +102,17 @@ public sealed class BackupTests
         using var scheduler = new BackupScheduler(provider.GetRequiredService<IServiceScopeFactory>(),
             new(!disabled, TimeSpan.FromMilliseconds(10)), TimeProvider.System, NullLogger<BackupScheduler>.Instance);
         await scheduler.StartAsync(CancellationToken.None);
-        if (disabled) await scheduler.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
-        else await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
+        if (disabled)
+            await scheduler.ExecuteTask!.WaitAsync(TimeSpan.FromSeconds(5));
+        else
+            await completed.Task.WaitAsync(TimeSpan.FromSeconds(5));
         using var deadline = new CancellationTokenSource(TimeSpan.FromSeconds(5));
         await scheduler.StopAsync(deadline.Token);
         var stoppedCalls = calls;
-        if (disabled) Assert.Equal(0, stoppedCalls);
-        else Assert.True(stoppedCalls >= 2);
+        if (disabled)
+            Assert.Equal(0, stoppedCalls);
+        else
+            Assert.True(stoppedCalls >= 2);
         Assert.True(scheduler.ExecuteTask!.IsCompletedSuccessfully);
     }
 
@@ -120,7 +125,10 @@ public sealed class BackupTests
         service.Setup(s => s.GenerarBackupAsync(It.IsAny<CancellationToken>())).Returns(async (CancellationToken token) =>
         {
             started.TrySetResult();
-            try { await Task.Delay(Timeout.InfiniteTimeSpan, token); }
+            try
+            {
+                await Task.Delay(Timeout.InfiniteTimeSpan, token);
+            }
             catch (OperationCanceledException) when (token.IsCancellationRequested) { cancelled.TrySetResult(); throw; }
         });
         using var provider = new ServiceCollection().AddScoped(_ => service.Object).BuildServiceProvider();
@@ -145,8 +153,15 @@ public sealed class BackupTests
             services.RemoveAll<IBackupService>();
             services.AddSingleton(service.Object);
         }));
-        using var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost") });
-        using var login = await client.PostAsJsonAsync("/api/usuarios/login", new { nombreUsuario = "admin", contrasena = SecurityApiFactory.Password });
+        using var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost")
+        });
+        using var login = await client.PostAsJsonAsync("/api/usuarios/login", new
+        {
+            nombreUsuario = "admin",
+            contrasena = SecurityApiFactory.Password
+        });
         var credentials = await login.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Authorization = new("Bearer", credentials.GetProperty("token").GetString());
         using var response = await client.PostAsync("/api/backup/ejecutar", null);

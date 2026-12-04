@@ -33,7 +33,9 @@ public sealed class CommerceApiFactory(string connection) : WebApplicationFactor
     private sealed class ErrorLogProvider(ConcurrentQueue<string> errors) : ILoggerProvider
     {
         public ILogger CreateLogger(string categoryName) => new ErrorLogger(categoryName, errors);
-        public void Dispose() { }
+        public void Dispose()
+        {
+        }
     }
     private sealed class ErrorLogger(string category, ConcurrentQueue<string> errors) : ILogger
     {
@@ -42,7 +44,8 @@ public sealed class CommerceApiFactory(string connection) : WebApplicationFactor
         public void Log<TState>(LogLevel level, EventId eventId, TState state, Exception? exception,
             Func<TState, Exception?, string> formatter)
         {
-            if (IsEnabled(level)) errors.Enqueue($"{category}: {formatter(state, exception)}\n{exception}");
+            if (IsEnabled(level))
+                errors.Enqueue($"{category}: {formatter(state, exception)}\n{exception}");
         }
     }
 }

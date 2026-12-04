@@ -10,7 +10,8 @@ public sealed class AccountStatusService(IUsuarioRepository usuarios, IClienteRe
 {
     public async Task<AccountIdentity?> GetActiveIdentityAsync(string actorType, int id)
     {
-        if (id <= 0) return null;
+        if (id <= 0)
+            return null;
 
         if (actorType == "employee")
         {

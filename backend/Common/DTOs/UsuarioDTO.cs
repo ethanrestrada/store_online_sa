@@ -12,19 +12,31 @@ namespace Common.DTOs
 
     public class UsuarioAlterDTO : UsuarioDTO
     {
-        public int RolID { get; set; }
+        public int RolID
+        {
+            get; set;
+        }
         public string? Contrasena { get; set; } = string.Empty;
     }
 
     public class UsuarioPostDTO : UsuarioAlterDTO
     {
-        public int SucursalID { get; set; }
+        public int SucursalID
+        {
+            get; set;
+        }
     }
 
     public class UsuarioGetDTO : UsuarioDTO
     {
-        public int UsuarioID { get; set; }
-        public bool Activo { get; set; }
+        public int UsuarioID
+        {
+            get; set;
+        }
+        public bool Activo
+        {
+            get; set;
+        }
         public SucursalUsuarioLogin Sucursal { get; set; } = null!;
         public Rol Rol { get; set; } = null!;
     }
@@ -37,8 +49,14 @@ namespace Common.DTOs
 
     public class UsuarioPaginadoDTO
     {
-        public bool Activo { get; set; }
-        public int UsuarioID { get; set; }
+        public bool Activo
+        {
+            get; set;
+        }
+        public int UsuarioID
+        {
+            get; set;
+        }
         public string Nombre { get; set; } = string.Empty;
         public string NombreRol { get; set; } = string.Empty;
         public string ImagenUrl { get; set; } = string.Empty;
@@ -46,7 +64,10 @@ namespace Common.DTOs
 
     public class SucursalUsuarioLogin
     {
-        public int SucursalID { get; set; }
+        public int SucursalID
+        {
+            get; set;
+        }
         public string Nombre { get; set; } = string.Empty;
 
     }

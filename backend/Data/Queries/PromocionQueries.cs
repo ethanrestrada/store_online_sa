@@ -60,7 +60,7 @@ public sealed class PromocionQueries(IPromocionRepository repository) : IPromoci
             .Take(pageSize)
             .Select(p => new PromocionPaginadoDTO
             {
-            Activo = p.Activo,
+                Activo = p.Activo,
                 Nombre = p.Nombre,
                 PromocionID = p.PromocionID,
                 TipoDescuento = p.TipoDescuento,

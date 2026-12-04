@@ -551,7 +551,8 @@ public sealed class ProductoQueries(IProductoRepository repository, IDetalleVent
 
     public async Task<List<ProductoMasVendidoDTO>> ObtenerTopProductosMasVendidosAsync(int? sucursalId = null, int top = 100)
     {
-        if (top < 1 || top > 1000) throw new ArgumentException("El límite debe estar entre 1 y 1000.");
+        if (top < 1 || top > 1000)
+            throw new ArgumentException("El límite debe estar entre 1 y 1000.");
         var query = _detalleVentaRepository.ObtenerQuery().Where(d => d.Activo && d.Venta.Estado == "PAGADO")
             .Include(dv => dv.Producto)
                 .ThenInclude(p => p.Marca)
@@ -622,7 +623,8 @@ public sealed class ProductoQueries(IProductoRepository repository, IDetalleVent
     public async Task<List<ProductoVentasMensualesDTO>> ObtenerProductosMasVendidosPorMesAsync(int? sucursalId = null, int? mes = null, int? anio = null)
     {
         var year = anio ?? DateTime.UtcNow.Year;
-        if (year < 1 || year > 9999 || mes is < 1 or > 12) throw new ArgumentException("Período inválido.");
+        if (year < 1 || year > 9999 || mes is < 1 or > 12)
+            throw new ArgumentException("Período inválido.");
         var query = _detalleVentaRepository.ObtenerQuery().Where(d => d.Activo && d.Venta.Estado == "PAGADO")
             .Include(dv => dv.Producto)
             .Include(dv => dv.Venta)

@@ -33,8 +33,8 @@ namespace Data.Repositories.Implementations.Sucursales
             if (ventaDb is null)
                 throw new KeyNotFoundException("La venta no existe");
 
-           ventaDb.FechaRecepcion = traslado.FechaRecepcion;
-           ventaDb.Estado = traslado.Estado;
+            ventaDb.FechaRecepcion = traslado.FechaRecepcion;
+            ventaDb.Estado = traslado.Estado;
 
             await _context.SaveChangesAsync();
         }

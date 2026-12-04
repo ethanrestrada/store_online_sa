@@ -21,8 +21,12 @@ public sealed partial class CommercePostgresTests
             await db.GetService<IMigrator>().MigrateAsync("20261204063352_CustomerOrders");
             db.Clientes.Add(new Cliente
             {
-                ClienteID = 2, NombreUsuario = "legacy", Nombre = "Legacy customer",
-                Contrasena = Hash, Activo = true, FechaRegistro = DateTime.UtcNow
+                ClienteID = 2,
+                NombreUsuario = "legacy",
+                Nombre = "Legacy customer",
+                Contrasena = Hash,
+                Activo = true,
+                FechaRegistro = DateTime.UtcNow
             });
             await db.SaveChangesAsync();
             await db.Database.ExecuteSqlRawAsync("""

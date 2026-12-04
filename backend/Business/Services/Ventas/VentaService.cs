@@ -66,24 +66,30 @@ namespace Business.Services.Ventas
 
         internal static DetalleVentaPaginadoDTO DescribirDetalle(DetalleVenta d) => new()
         {
-            DetalleVentaID = d.DetalleVentaID, Cantidad = d.Cantidad,
-            PrecioUnitario = d.PrecioUnitario, PrecioOriginal = d.PrecioOriginal, Subtotal = d.Subtotal,
+            DetalleVentaID = d.DetalleVentaID,
+            Cantidad = d.Cantidad,
+            PrecioUnitario = d.PrecioUnitario,
+            PrecioOriginal = d.PrecioOriginal,
+            Subtotal = d.Subtotal,
             Producto = new VentaProductoDTO { ProductoID = d.ProductoID, Nombre = d.Producto.Nombre },
-            Promocion = d.PromocionID.HasValue ? new VentaPromocionDTO {
-                PromocionID = d.PromocionID.Value, PrecioFinal = d.PrecioUnitario,
-                TipoDescuento = "FIJO", ValorDescuento = Math.Max(0m, d.PrecioOriginal - d.PrecioUnitario)
+            Promocion = d.PromocionID.HasValue ? new VentaPromocionDTO
+            {
+                PromocionID = d.PromocionID.Value,
+                PrecioFinal = d.PrecioUnitario,
+                TipoDescuento = "FIJO",
+                ValorDescuento = Math.Max(0m, d.PrecioOriginal - d.PrecioUnitario)
             } : null
         };
 
         public async Task<IEnumerable<Venta>> ObtenerParaCliente(int clienteId)
         {
             _ = _access.UserId;
-            
-            if (clienteId <= 0) 
+
+            if (clienteId <= 0)
                 throw new ArgumentException("Cliente inválido.");
-            
+
             var sales = await _repository.ObtenerParaCliente(clienteId);
-            
+
             return sales.Where(s => _access.IsAdministrator || s.SucursalID == _access.Resolve(null)).ToArray();
         }
 

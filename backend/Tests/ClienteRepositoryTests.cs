@@ -34,6 +34,7 @@ public sealed class ClienteRepositoryTests
         var stored = await reloaded.Clientes.SingleAsync();
         Assert.Equal(changePassword ? newHash : oldHash, stored.Contrasena);
         Assert.True(PasswordHasher.VerifyPassword(changePassword ? "New-password" : "Old-password", stored.Contrasena));
-        if (changePassword) Assert.False(PasswordHasher.VerifyPassword("Old-password", stored.Contrasena));
+        if (changePassword)
+            Assert.False(PasswordHasher.VerifyPassword("Old-password", stored.Contrasena));
     }
 }

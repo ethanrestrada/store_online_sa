@@ -6,7 +6,9 @@ using Xunit;
 namespace StoreOnline.Tests;
 
 [CollectionDefinition("Design-time configuration", DisableParallelization = true)]
-public sealed class DesignTimeConfigurationCollection { }
+public sealed class DesignTimeConfigurationCollection
+{
+}
 
 [Collection("Design-time configuration")]
 public sealed class DesignTimeConfigurationTests : IDisposable
@@ -28,7 +30,13 @@ public sealed class DesignTimeConfigurationTests : IDisposable
 
     private void WriteConfiguration(string environment, string connection) => File.WriteAllText(
         Path.Combine(directory, environment.Length == 0 ? "appsettings.json" : $"appsettings.{environment}.json"),
-        JsonSerializer.Serialize(new { ConnectionStrings = new { DefaultConnection = connection } }));
+        JsonSerializer.Serialize(new
+        {
+            ConnectionStrings = new
+            {
+                DefaultConnection = connection
+            }
+        }));
 
     private Data.AppDbContext Create(params string[] args) => new AppDbContextFactory()
         .CreateDbContext(["--content-root", directory, .. args]);

@@ -2,9 +2,18 @@ namespace Common.DTOs;
 
 public sealed class DocumentoFiltrosDTO
 {
-    public string? Busqueda { get; set; }
-    public DateOnly? FechaDesde { get; set; }
-    public DateOnly? FechaHasta { get; set; }
+    public string? Busqueda
+    {
+        get; set;
+    }
+    public DateOnly? FechaDesde
+    {
+        get; set;
+    }
+    public DateOnly? FechaHasta
+    {
+        get; set;
+    }
 
     public void Validar()
     {

@@ -83,7 +83,7 @@ namespace Data.Repositories.Implementations.Sucursales
             _context.Sucursales.Attach(sucursalParcial);
             _context.Entry(sucursalParcial).Property(s => s.Activo).IsModified = true;
 
-            await _context.SaveChangesAsync();            
+            await _context.SaveChangesAsync();
         }
     }
 }

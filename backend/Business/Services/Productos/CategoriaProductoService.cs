@@ -53,7 +53,7 @@ namespace Business.Services.Productos
                 throw new KeyNotFoundException($"La Categoria no existe.");
 
             var categoriaDuplicada = await _repository.ObtenerPorNombreAsync(nuevoNombre);
-            
+
             if (categoriaDuplicada is not null && categoriaDuplicada.CategoriaProductoID != id)
                 throw new Common.Shared.ConflictException($"Ya existe una Marca con el nombre '{nuevoNombre}', incluso si está inactiva.");
 

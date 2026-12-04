@@ -18,10 +18,10 @@ public sealed class InventarioQueries(IInventarioRepository repository) : IInven
     public async Task<IEnumerable<InventarioStockDTO>> ObtenerStockPorProductosYSucursalAsync(IEnumerable<int> ids, int branchId)
     {
         var keys = ids?.Distinct().ToArray() ?? [];
-        
-        if (keys.Length == 0 || keys.Any(id => id <= 0)) 
+
+        if (keys.Length == 0 || keys.Any(id => id <= 0))
             throw new ArgumentException("Productos inválidos.");
-        
+
         return await repository.ObtenerQuery()
             .Where(i => i.Activo && i.SucursalID == branchId && keys.Contains(i.ProductoID))
             .Select(i => new InventarioStockDTO { ProductoID = i.ProductoID, Stock = i.Stock })

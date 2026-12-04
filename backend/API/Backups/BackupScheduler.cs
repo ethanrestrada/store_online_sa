@@ -8,12 +8,12 @@ public sealed class BackupScheduler(IServiceScopeFactory scopeFactory, BackupSch
 {
     protected override async Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        if (!options.Enabled) return;
+        if (!options.Enabled)
+            return;
         while (!stoppingToken.IsCancellationRequested)
         {
             try
             {
-                // Delay after completion: a slow backup never queues missed executions.
                 await Task.Delay(options.Interval, clock, stoppingToken);
                 await using var scope = scopeFactory.CreateAsyncScope();
                 await scope.ServiceProvider.GetRequiredService<IBackupService>().GenerarBackupAsync(stoppingToken);

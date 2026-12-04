@@ -21,7 +21,10 @@ namespace API.Controllers.Usuarios
         public async Task<IActionResult> EjecutarBackup(CancellationToken cancellationToken)
         {
             await _backupService.GenerarBackupAsync(cancellationToken);
-            return Ok(new { mensaje = "Respaldo generado y almacenado correctamente." });
+            return Ok(new
+            {
+                mensaje = "Respaldo generado y almacenado correctamente."
+            });
 
         }
 

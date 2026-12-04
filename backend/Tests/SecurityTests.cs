@@ -105,7 +105,9 @@ public sealed class SecurityTests
             foreach (var method in endpoint.Metadata.GetMetadata<HttpMethodMetadata>()!.HttpMethods)
             {
                 using var request = new HttpRequestMessage(new HttpMethod(method), route)
-                { Content = JsonContent.Create(new { }) };
+                {
+                    Content = JsonContent.Create(new { })
+                };
                 using var response = await client.SendAsync(request);
                 Assert.True(response.StatusCode == HttpStatusCode.Unauthorized,
                     $"{method} {route}: {response.StatusCode}");
@@ -122,7 +124,9 @@ public sealed class SecurityTests
         {
             client.DefaultRequestHeaders.Authorization = new("Bearer", await Login(client, account.Item1, account.Item2));
             Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Usuarios/roles")).StatusCode);
-            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Backup/ejecutar", new { })).StatusCode);
+            Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Backup/ejecutar", new
+            {
+            })).StatusCode);
         }
         client.DefaultRequestHeaders.Authorization = new("Bearer", await Login(client, "Usuarios", "admin"));
         Assert.Equal(HttpStatusCode.OK, (await client.GetAsync("/api/Usuarios/roles")).StatusCode);
@@ -136,8 +140,10 @@ public sealed class SecurityTests
         using var factory = new SecurityApiFactory();
         using var client = CreateClient(factory);
         var token = await Login(client, actor, name);
-        if (actor == "Usuarios") factory.Employee.Activo = false;
-        else factory.Customers[0].Activo = false;
+        if (actor == "Usuarios")
+            factory.Employee.Activo = false;
+        else
+            factory.Customers[0].Activo = false;
         client.DefaultRequestHeaders.Authorization = new("Bearer", token);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.GetAsync("/api/Clientes/1")).StatusCode);
         Assert.Equal(HttpStatusCode.Unauthorized, (await client.PostAsJsonAsync($"/api/{actor}/login",
@@ -157,7 +163,9 @@ public sealed class SecurityTests
         Assert.DoesNotContain(factory.Customers[0].Contrasena, body);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Clientes/2")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.PutAsJsonAsync("/api/Clientes/2", new ClienteDTO())).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Ventas", new { })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.PostAsJsonAsync("/api/Ventas", new
+        {
+        })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/Clientes")).StatusCode);
     }
 

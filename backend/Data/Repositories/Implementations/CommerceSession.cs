@@ -17,7 +17,11 @@ public sealed class CommerceSession(AppDbContext db, ILogger<CommerceSession> lo
     public async Task ExecuteAsync(Func<Task> operation)
     {
         ArgumentNullException.ThrowIfNull(operation);
-        if (db.Database.CurrentTransaction is not null) { await operation(); return; }
+        if (db.Database.CurrentTransaction is not null)
+        {
+            await operation();
+            return;
+        }
         for (var attempt = 0; ; attempt++)
         {
             var transaction = await db.Database.BeginTransactionAsync(IsolationLevel.Serializable);
@@ -31,7 +35,8 @@ public sealed class CommerceSession(AppDbContext db, ILogger<CommerceSession> lo
             {
                 var cleanedUp = await DisposeFailedTransactionAsync(transaction);
                 db.ChangeTracker.Clear();
-                if (!cleanedUp || attempt >= MaxAttempts - 1 || !IsRetryable(ex)) throw;
+                if (!cleanedUp || attempt >= MaxAttempts - 1 || !IsRetryable(ex))
+                    throw;
 
                 logger.LogInformation("Reintentando transacción completa; intento {Attempt} de {MaxAttempts}.", attempt + 2, MaxAttempts);
                 var delay = Math.Min(1000, 25 * (1 << attempt)) + Random.Shared.Next(25, 100);
@@ -75,8 +80,16 @@ public sealed class CommerceSession(AppDbContext db, ILogger<CommerceSession> lo
     public Task<DetalleVenta?> SaleLineAsync(int id) => db.DetallesVenta.SingleOrDefaultAsync(d => d.DetalleVentaID == id);
     public Task<bool> ActiveBranchAsync(int id) => db.Sucursales.AnyAsync(s => s.SucursalID == id && s.Activo);
     public Task<bool> ActiveCustomerAsync(int id) => db.Clientes.AnyAsync(c => c.ClienteID == id && c.Activo);
-    public async Task AddSaleAsync(Venta sale) { db.Ventas.Add(sale); await db.SaveChangesAsync(); }
-    public async Task AddTransferAsync(Traslado transfer) { db.Traslados.Add(transfer); await db.SaveChangesAsync(); }
+    public async Task AddSaleAsync(Venta sale)
+    {
+        db.Ventas.Add(sale);
+        await db.SaveChangesAsync();
+    }
+    public async Task AddTransferAsync(Traslado transfer)
+    {
+        db.Traslados.Add(transfer);
+        await db.SaveChangesAsync();
+    }
     public void AddInventory(Inventario inventory) => db.Inventarios.Add(inventory);
     public void AddLog(Entities.Usuarios.Log log) => db.Logs.Add(log);
     public async Task SaveAsync() => await db.SaveChangesAsync();

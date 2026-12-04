@@ -12,13 +12,15 @@ public sealed class BranchAccess(ICurrentActor actor)
     public int Require(int branchId)
     {
         _ = UserId;
-        if (branchId <= 0) throw new ArgumentException("La sucursal debe ser positiva.");
-        if (!actor.IsAdministrator && branchId != actor.BranchId) throw new AccessDeniedException();
+        if (branchId <= 0)
+            throw new ArgumentException("La sucursal debe ser positiva.");
+        if (!actor.IsAdministrator && branchId != actor.BranchId)
+            throw new AccessDeniedException();
         return branchId;
     }
 
     public int Resolve(int? branchId) => Require(branchId is > 0 ? branchId.Value : actor.BranchId);
-    
+
     public void RequireEither(int source, int destination)
     {
         _ = UserId;

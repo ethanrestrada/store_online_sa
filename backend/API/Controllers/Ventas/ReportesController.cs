@@ -14,7 +14,8 @@ public sealed class ReportesController(ReporteQueries queries, BranchAccess acce
 {
     private int? Scope(int? sucursalId)
     {
-        if (sucursalId is <= 0) throw new ArgumentException("La sucursal debe ser positiva.");
+        if (sucursalId is <= 0)
+            throw new ArgumentException("La sucursal debe ser positiva.");
         return access.IsAdministrator ? sucursalId.HasValue ? access.Require(sucursalId.Value) : null : access.Resolve(sucursalId);
     }
     [HttpGet("clientes-frecuentes")]

@@ -45,7 +45,7 @@ public sealed class SucursalQueries(ISucursalRepository repository) : ISucursalQ
             .Skip((pageNumber - 1) * pageSize).Take(pageSize)
             .Select(s => new SucursalListadoDTO
             {
-            Activo = s.Activo,
+                Activo = s.Activo,
                 SucursalID = s.SucursalID,
                 Nombre = s.Nombre,
                 ImagenUrl = s.ImagenUrl,

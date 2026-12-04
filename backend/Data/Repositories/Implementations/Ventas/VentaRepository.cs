@@ -81,10 +81,10 @@ namespace Data.Repositories.Implementations.Ventas
         }
 
         public async Task RegistrarLogVenta(
-            string accion, 
-            string observacion, 
-            int usuarioId, 
-            int sucursalId, 
+            string accion,
+            string observacion,
+            int usuarioId,
+            int sucursalId,
             int ventaId)
         {
             var log = new Log

@@ -12,7 +12,7 @@ namespace Data.Repositories.Implementations.Productos
         {
             _context = context;
         }
-        
+
         public async Task AgregarAsync(IEnumerable<Inventario> inventarios)
         {
             ArgumentNullException.ThrowIfNull(inventarios);
@@ -83,7 +83,7 @@ namespace Data.Repositories.Implementations.Productos
                 .Where(i => i.ProductoID == productoId)
                 .ToArrayAsync();
         }
-        
+
         public IQueryable<Inventario> ObtenerInventariosPorSucursal(int sucursalID)
         {
             return _context.Inventarios

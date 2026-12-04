@@ -47,7 +47,8 @@ public sealed class AppDbContextFactory : IDesignTimeDbContextFactory<AppDbConte
                     Path.Combine(directory.FullName, "backend", "API")
                 })
                 {
-                    if (File.Exists(Path.Combine(candidate, "API.csproj"))) return candidate;
+                    if (File.Exists(Path.Combine(candidate, "API.csproj")))
+                        return candidate;
                 }
             }
         }

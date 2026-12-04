@@ -21,7 +21,7 @@ public sealed class BusinessExceptionFilter(ILogger<BusinessExceptionFilter> log
 
         if (context.Result is ObjectResult { StatusCode: 500 })
             logger.LogError(context.Exception, "Error no controlado al procesar {Path}", context.HttpContext.Request.Path);
-        
+
         context.ExceptionHandled = context.Result is not null;
     }
 }

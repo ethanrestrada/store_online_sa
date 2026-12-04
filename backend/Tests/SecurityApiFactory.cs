@@ -17,7 +17,10 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
 {
     public const string Password = "Security-test-password";
     private static readonly string PasswordHash = PasswordHasher.HashPassword(Password);
-    public Usuario Employee { get; } = new()
+    public Usuario Employee
+    {
+        get;
+    } = new()
     {
         UsuarioID = 1,
         Nombre = "Employee",
@@ -29,7 +32,10 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         SucursalID = 1,
         Sucursal = new Sucursal { SucursalID = 1, Nombre = "Central" }
     };
-    public Usuario Admin { get; } = new()
+    public Usuario Admin
+    {
+        get;
+    } = new()
     {
         UsuarioID = 2,
         Nombre = "Admin",
@@ -41,7 +47,10 @@ public sealed class SecurityApiFactory : WebApplicationFactory<Program>
         SucursalID = 1,
         Sucursal = new Sucursal { SucursalID = 1, Nombre = "Central" }
     };
-    public List<Cliente> Customers { get; } =
+    public List<Cliente> Customers
+    {
+        get;
+    } =
     [
         new() { ClienteID = 1, Nombre = "Client", NombreUsuario = "customer", Contrasena = PasswordHash,
             Activo = true, Email = "client@example.test", Telefono = "12345678", Direccion = "Central" },

@@ -17,8 +17,15 @@ public sealed partial class CommercePostgresTests
         var connection = await Seed();
         await using (var db = postgres.Context(connection))
         {
-            db.Clientes.Add(new Cliente { ClienteID = 2, Nombre = "Other buyer", NombreUsuario = "buyer2",
-                Contrasena = Hash, Activo = true, FechaRegistro = DateTime.UtcNow });
+            db.Clientes.Add(new Cliente
+            {
+                ClienteID = 2,
+                Nombre = "Other buyer",
+                NombreUsuario = "buyer2",
+                Contrasena = Hash,
+                Activo = true,
+                FechaRegistro = DateTime.UtcNow
+            });
             var rows = new[] {
                 (1, 1, new DateTime(2026, 7, 1, 0, 0, 0, DateTimeKind.Utc)),
                 (1, 1, new DateTime(2026, 7, 1, 23, 59, 59, DateTimeKind.Utc)),
@@ -41,7 +48,9 @@ public sealed partial class CommercePostgresTests
             var state = endpoint == "pedidos" ? "PENDIENTE" : "BORRADOR";
             var filter = $"estado={state}&busqueda=cLiEnT&fechaDesde=2026-07-01&fechaHasta=2026-07-01&sucursalId=1&pageSize=1";
             var first = (await admin.GetFromJsonAsync<PagedResult<System.Text.Json.JsonElement>>($"/api/{endpoint}?{filter}"))!;
-            Assert.Equal(2, first.TotalCount); Assert.Equal(2, first.TotalPages); Assert.Single(first.Items);
+            Assert.Equal(2, first.TotalCount);
+            Assert.Equal(2, first.TotalPages);
+            Assert.Single(first.Items);
             var second = (await admin.GetFromJsonAsync<PagedResult<System.Text.Json.JsonElement>>($"/api/{endpoint}?{filter}&pageNumber=2"))!;
             var key = endpoint == "pedidos" ? "pedidoID" : "cotizacionID";
             Assert.NotEqual(first.Items.Single().GetProperty(key).GetInt32(), second.Items.Single().GetProperty(key).GetInt32());

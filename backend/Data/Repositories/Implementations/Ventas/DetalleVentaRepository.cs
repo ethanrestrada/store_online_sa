@@ -24,7 +24,7 @@ namespace Data.Repositories.Implementations.Ventas
         public async Task ActualizarAsync(IEnumerable<DetalleVenta> detalles)
         {
             var dvs = detalles.Select(i => i.DetalleVentaID).ToList();
-            
+
             var existentes = await _context.DetallesVenta
                 .Where(dv => dvs.Contains(dv.DetalleVentaID))
                 .ToListAsync();

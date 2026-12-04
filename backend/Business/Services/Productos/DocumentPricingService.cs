@@ -32,7 +32,8 @@ public sealed class DocumentPricingService(ICommerceSession store)
         {
             var product = await store.ProductAsync(item.ProductoID)
                 ?? throw new KeyNotFoundException("Uno de los productos no existe.");
-            if (!product.Activo) throw new ConflictException("No se pueden incluir productos inactivos.");
+            if (!product.Activo)
+                throw new ConflictException("No se pueden incluir productos inactivos.");
             var price = PromotionPricing.Price(product.PrecioUnitario, PromotionPricing.Select(product, now));
             var inventory = branchId.HasValue ? await store.InventoryAsync(item.ProductoID, branchId.Value) : null;
             result.Add(new ProductoCalculado(item.ProductoID, product.Nombre, item.Cantidad, price,

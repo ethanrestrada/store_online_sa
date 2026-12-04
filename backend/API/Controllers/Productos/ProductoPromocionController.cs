@@ -36,7 +36,10 @@ namespace API.Controllers.Productos
                 return BadRequest("Debe proporcionar al menos un ID válido de Producto de la Promoción.");
 
             await _service.ActivarAsync(ids);
-            return Ok(new { mensaje = "Los Productos de la Promoción fueron activados correctamente." });
+            return Ok(new
+            {
+                mensaje = "Los Productos de la Promoción fueron activados correctamente."
+            });
 
         }
 
@@ -48,7 +51,10 @@ namespace API.Controllers.Productos
                 return BadRequest("Debe proporcionar al menos un ID válido de Producto de la Promoción.");
 
             await _service.DesactivarAsync(ids);
-            return Ok(new { mensaje = "Los Productos de la Promoción fueron desactivados correctamente." });
+            return Ok(new
+            {
+                mensaje = "Los Productos de la Promoción fueron desactivados correctamente."
+            });
 
         }
 

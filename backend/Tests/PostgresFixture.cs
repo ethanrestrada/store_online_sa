@@ -21,17 +21,23 @@ public sealed class PostgresFixture : IDisposable
 {
     private string? directory;
     private bool started;
-    public int Port { get; private set; }
+    public int Port
+    {
+        get; private set;
+    }
     public static string Tool(string name) => Path.Combine(
         Environment.GetEnvironmentVariable("STOREONLINE_PG_BIN") ?? "", name + (OperatingSystem.IsWindows() ? ".exe" : ""));
 
     public PostgresFixture()
     {
-        if (Environment.GetEnvironmentVariable("STOREONLINE_POSTGRES_TESTS") != "1") return;
+        if (Environment.GetEnvironmentVariable("STOREONLINE_POSTGRES_TESTS") != "1")
+            return;
         directory = Path.Combine(Path.GetTempPath(), "storeonline-pg-tests-" + Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(directory);
         var listener = new TcpListener(IPAddress.Loopback, 0);
-        listener.Start(); Port = ((IPEndPoint)listener.LocalEndpoint).Port; listener.Stop();
+        listener.Start();
+        Port = ((IPEndPoint)listener.LocalEndpoint).Port;
+        listener.Stop();
         try
         {
             Run(Tool("initdb"), "-D", Path.Combine(directory, "data"), "-U", "storeonline_test", "--auth=trust", "--encoding=UTF8", "--no-locale");
@@ -58,15 +64,26 @@ public sealed class PostgresFixture : IDisposable
     {
         var backgroundLauncher = Path.GetFileNameWithoutExtension(executable).Equals("pg_ctl", StringComparison.OrdinalIgnoreCase);
         var start = new ProcessStartInfo(executable)
-        { UseShellExecute = false, CreateNoWindow = true, RedirectStandardOutput = !backgroundLauncher, RedirectStandardError = !backgroundLauncher };
-        foreach (var arg in args) start.ArgumentList.Add(arg);
+        {
+            UseShellExecute = false,
+            CreateNoWindow = true,
+            RedirectStandardOutput = !backgroundLauncher,
+            RedirectStandardError = !backgroundLauncher
+        };
+        foreach (var arg in args)
+            start.ArgumentList.Add(arg);
         using var process = Process.Start(start)!;
         var output = backgroundLauncher ? Task.FromResult("") : process.StandardOutput.ReadToEndAsync();
         var error = backgroundLauncher ? Task.FromResult("") : process.StandardError.ReadToEndAsync();
         if (!process.WaitForExit(30000))
-        { process.Kill(true); process.WaitForExit(); throw new TimeoutException($"{Path.GetFileName(executable)} timed out."); }
+        {
+            process.Kill(true);
+            process.WaitForExit();
+            throw new TimeoutException($"{Path.GetFileName(executable)} timed out.");
+        }
         Task.WaitAll(output, error);
-        if (process.ExitCode != 0) throw new InvalidOperationException($"{Path.GetFileName(executable)}: {error.Result}");
+        if (process.ExitCode != 0)
+            throw new InvalidOperationException($"{Path.GetFileName(executable)}: {error.Result}");
         return output.Result;
     }
     public void Dispose()
@@ -77,6 +94,7 @@ public sealed class PostgresFixture : IDisposable
             Run(Tool("pg_ctl"), "-D", Path.Combine(directory!, "data"), "-m", "fast", "-w", "stop");
             started = false;
         }
-        if (directory is not null && Directory.Exists(directory)) Directory.Delete(directory, true);
+        if (directory is not null && Directory.Exists(directory))
+            Directory.Delete(directory, true);
     }
 }

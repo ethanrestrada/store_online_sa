@@ -34,9 +34,9 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
 
     public Task<CarritoGetDTO> GuardarProductoAsync(int productoId, int cantidad)
     {
-        if (productoId <= 0 || cantidad <= 0) 
+        if (productoId <= 0 || cantidad <= 0)
             throw new ArgumentException("Producto y cantidad deben ser positivos.");
-        
+
         return ModificarAsync(cart => (cart?.Detalles ?? [])
             .Where(d => d.ProductoID != productoId)
             .Select(d => new ProductoCantidadDTO { ProductoID = d.ProductoID, Cantidad = d.Cantidad })
@@ -55,9 +55,9 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
 
     public Task EliminarProductoAsync(int productoId)
     {
-        if (productoId <= 0) 
+        if (productoId <= 0)
             throw new ArgumentException("El identificador de producto debe ser positivo.");
-        
+
         return QuitarAsync(productoId);
     }
 
@@ -73,35 +73,44 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
             await ValidarClienteAsync(clientId);
             var cart = await repository.ObtenerPorCliente(clientId);
             var lines = await pricing.CalcularAsync(update(cart), allowEmpty: true);
-            
+
             if (cart is null && lines.Length == 0)
             {
                 result = new CarritoGetDTO { ClienteID = clientId };
                 return;
             }
-            
+
             var isNew = cart is null;
-            
+
             cart ??= new Carrito { ClienteID = clientId, FechaCreacion = DateTime.UtcNow };
             cart.Detalles = lines.Select(p => new DetalleCarrito
             {
-                ProductoID = p.ProductoID, Cantidad = p.Cantidad,
-                PrecioUnitario = p.PrecioUnitario, Subtotal = p.Subtotal
+                ProductoID = p.ProductoID,
+                Cantidad = p.Cantidad,
+                PrecioUnitario = p.PrecioUnitario,
+                Subtotal = p.Subtotal
             }).ToList();
             cart.Total = lines.Sum(p => p.Subtotal);
-            
-            if (isNew) 
+
+            if (isNew)
                 await repository.AgregarAsync(cart);
-            else 
+            else
                 await repository.ActualizarAsync(cart);
-            
+
             result = new CarritoGetDTO
             {
-                CarritoID = cart.CarritoID, ClienteID = clientId, FechaCreacion = cart.FechaCreacion, Total = cart.Total,
+                CarritoID = cart.CarritoID,
+                ClienteID = clientId,
+                FechaCreacion = cart.FechaCreacion,
+                Total = cart.Total,
                 Detalles = lines.OrderBy(p => p.ProductoID).Select(p => new CarritoDetalleDTO
                 {
-                    ProductoID = p.ProductoID, NombreProducto = p.Nombre, Cantidad = p.Cantidad,
-                    PrecioUnitario = p.PrecioUnitario, Subtotal = p.Subtotal, ProductoActivo = true
+                    ProductoID = p.ProductoID,
+                    NombreProducto = p.Nombre,
+                    Cantidad = p.Cantidad,
+                    PrecioUnitario = p.PrecioUnitario,
+                    Subtotal = p.Subtotal,
+                    ProductoActivo = true
                 }).ToList()
             };
         });
@@ -112,13 +121,15 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
     private Task QuitarAsync(int? productoId)
     {
         var clientId = ClienteActual();
-       
+
         return store.ExecuteAsync(async () =>
         {
             await ValidarClienteAsync(clientId);
             var cart = await repository.ObtenerPorCliente(clientId);
-            if (cart is null) return;
-            if (productoId.HasValue && !cart.Detalles.Any(d => d.ProductoID == productoId.Value)) return;
+            if (cart is null)
+                return;
+            if (productoId.HasValue && !cart.Detalles.Any(d => d.ProductoID == productoId.Value))
+                return;
             cart.Detalles = productoId.HasValue
                 ? cart.Detalles.Where(d => d.ProductoID != productoId.Value).ToList() : [];
             cart.Total = cart.Detalles.Sum(d => d.Subtotal);
@@ -130,7 +141,9 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
     {
         var result = new CarritoGetDTO
         {
-            CarritoID = cart?.CarritoID, ClienteID = clientId, FechaCreacion = cart?.FechaCreacion
+            CarritoID = cart?.CarritoID,
+            ClienteID = clientId,
+            FechaCreacion = cart?.FechaCreacion
         };
         var now = DateTime.UtcNow;
         foreach (var line in (cart?.Detalles ?? []).OrderBy(d => d.ProductoID))
@@ -140,8 +153,12 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
             var price = active ? PromotionPricing.Price(product!.PrecioUnitario, PromotionPricing.Select(product, now)) : line.PrecioUnitario;
             result.Detalles.Add(new CarritoDetalleDTO
             {
-                ProductoID = line.ProductoID, NombreProducto = product?.Nombre ?? string.Empty,
-                Cantidad = line.Cantidad, PrecioUnitario = price, Subtotal = checked(price * line.Cantidad), ProductoActivo = active
+                ProductoID = line.ProductoID,
+                NombreProducto = product?.Nombre ?? string.Empty,
+                Cantidad = line.Cantidad,
+                PrecioUnitario = price,
+                Subtotal = checked(price * line.Cantidad),
+                ProductoActivo = active
             });
         }
         result.Total = result.Detalles.Sum(d => d.Subtotal);
@@ -151,6 +168,7 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
     private int ClienteActual() => actor.IsCustomer && actor.UserId > 0 ? actor.UserId : throw new AccessDeniedException();
     private async Task ValidarClienteAsync(int id)
     {
-        if (!await store.ActiveCustomerAsync(id)) throw new AccessDeniedException();
+        if (!await store.ActiveCustomerAsync(id))
+            throw new AccessDeniedException();
     }
 }

@@ -16,7 +16,10 @@ public sealed class CotizacionesController(ICotizacionService service) : Control
     public async Task<ActionResult<CotizacionGetDTO>> Agregar([FromBody] CotizacionPostDTO request)
     {
         var quote = await service.AgregarAsync(request);
-        return CreatedAtAction(nameof(ObtenerPorId), new { id = quote.CotizacionID }, quote);
+        return CreatedAtAction(nameof(ObtenerPorId), new
+        {
+            id = quote.CotizacionID
+        }, quote);
     }
 
     [HttpPost("desde-carrito")]
@@ -24,7 +27,10 @@ public sealed class CotizacionesController(ICotizacionService service) : Control
     public async Task<ActionResult<CotizacionGetDTO>> AgregarDesdeCarrito([FromBody] CotizacionDesdeCarritoDTO request)
     {
         var quote = await service.AgregarDesdeCarritoAsync(request.SucursalID);
-        return CreatedAtAction(nameof(ObtenerPorId), new { id = quote.CotizacionID }, quote);
+        return CreatedAtAction(nameof(ObtenerPorId), new
+        {
+            id = quote.CotizacionID
+        }, quote);
     }
 
     [HttpGet("{id:int}")]

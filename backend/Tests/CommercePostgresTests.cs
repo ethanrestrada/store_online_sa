@@ -85,9 +85,16 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     }
     private static async Task<HttpClient> Login(CommerceApiFactory factory, int user = 2)
     {
-        var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
         using var response = await client.PostAsJsonAsync("/api/Usuarios/login", new LoginDTO
-        { NombreUsuario = $"user{user}", Contrasena = SecurityApiFactory.Password });
+        {
+            NombreUsuario = $"user{user}",
+            Contrasena = SecurityApiFactory.Password
+        });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Authorization = new("Bearer", body.GetProperty("token").GetString());
@@ -120,12 +127,14 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     public async Task Prices_and_actor_come_from_server_and_state_effects_are_idempotent()
     {
         var connection = await Seed();
-        using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         var id = await CreateSale(client, connection);
         await using (var db = postgres.Context(connection))
         {
             var sale = await db.Ventas.Include(v => v.Detalles).SingleAsync();
-            Assert.Equal(180m, sale.Total); Assert.Equal(2, sale.UsuarioID);
+            Assert.Equal(180m, sale.Total);
+            Assert.Equal(2, sale.UsuarioID);
             Assert.Equal(90m, sale.Detalles.Single().PrecioUnitario);
             Assert.Equal(100m, sale.Detalles.Single().PrecioOriginal);
             Assert.Equal($"VTA-{sale.Fecha.Year}-{id:D6}", sale.Serie);
@@ -136,8 +145,14 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
         Assert.Equal(HttpStatusCode.OK, (await SaleState(client, id, "PAGADO")).StatusCode);
         Assert.Equal(8, await Stock(connection));
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync($"/api/Ventas/{id}", new VentaPutDTO
-        { Estado = "PAGADO", SucursalID = 3, UsuarioID = 999, Total = 0.01m })).StatusCode);
-        Assert.Equal(8, await Stock(connection)); Assert.Equal(7, await Stock(connection, 3));
+        {
+            Estado = "PAGADO",
+            SucursalID = 3,
+            UsuarioID = 999,
+            Total = 0.01m
+        })).StatusCode);
+        Assert.Equal(8, await Stock(connection));
+        Assert.Equal(7, await Stock(connection, 3));
         Assert.Equal(HttpStatusCode.BadRequest, (await SaleState(client, id, "PENDIENTE")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SaleState(client, id, "CANCELADO")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await SaleState(client, id, "CANCELADO")).StatusCode);
@@ -152,8 +167,10 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     public async Task Other_branches_are_forbidden_for_documents_inventories_reports_and_creation()
     {
         var connection = await Seed();
-        using var factory = new CommerceApiFactory(connection); using var source = await Login(factory);
-        using var outsider = await Login(factory, 4); var id = await CreateSale(source, connection);
+        using var factory = new CommerceApiFactory(connection);
+        using var source = await Login(factory);
+        using var outsider = await Login(factory, 4);
+        var id = await CreateSale(source, connection);
         foreach (var route in new[] { $"/api/Ventas/{id}", $"/api/DetallesVenta/{id}",
             "/api/Inventarios/sucursal/1", "/api/Inventarios/producto-sucursal/1/1", "/api/Productos/top-vendidos?sucursalId=1",
             "/api/Productos/venta-buscar?sucursalID=1", "/api/Logs?sucursalId=1" })
@@ -168,14 +185,19 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Details_require_identity_recalculate_totals_and_cannot_edit_paid_sales()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
-        var id = await CreateSale(client, connection); int lineId;
-        await using (var db = postgres.Context(connection)) lineId = await db.DetallesVenta.Select(d => d.DetalleVentaID).SingleAsync();
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
+        var id = await CreateSale(client, connection);
+        int lineId;
+        await using (var db = postgres.Context(connection))
+            lineId = await db.DetallesVenta.Select(d => d.DetalleVentaID).SingleAsync();
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/DetallesVenta", new[]
             { new DetalleVentaDTO { VentaID = id, Cantidad = 3 } })).StatusCode);
         var edit = new[] { new DetalleVentaDTO { DetalleVentaID = lineId, VentaID = id, Cantidad = 3, PrecioUnitario = 1, Subtotal = 1 } };
         Assert.Equal(HttpStatusCode.OK, (await client.PutAsJsonAsync("/api/DetallesVenta", edit)).StatusCode);
-        await using (var db = postgres.Context(connection)) Assert.Equal(270m, (await db.Ventas.SingleAsync()).Total);
+        await using (var db = postgres.Context(connection))
+            Assert.Equal(270m, (await db.Ventas.SingleAsync()).Total);
         Assert.Equal(HttpStatusCode.OK, (await SaleState(client, id, "PAGADO")).StatusCode);
         Assert.Equal(7, await Stock(connection));
         Assert.Equal(HttpStatusCode.BadRequest, (await client.PutAsJsonAsync("/api/DetallesVenta", edit)).StatusCode);
@@ -186,11 +208,19 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Insufficient_stock_rolls_back_the_whole_payment()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
-        var sale = Sale(); sale.Detalles.Add(new() { ProductoID = 2, Cantidad = 999 });
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
+        var sale = Sale();
+        sale.Detalles.Add(new()
+        {
+            ProductoID = 2,
+            Cantidad = 999
+        });
         var id = await CreateSale(client, connection, sale);
         Assert.Equal(HttpStatusCode.BadRequest, (await SaleState(client, id, "PAGADO")).StatusCode);
-        Assert.Equal(10, await Stock(connection)); Assert.Equal(5, await Stock(connection, product: 2));
+        Assert.Equal(10, await Stock(connection));
+        Assert.Equal(5, await Stock(connection, product: 2));
         await using var db = postgres.Context(connection);
         Assert.Equal("PENDIENTE", (await db.Ventas.SingleAsync()).Estado);
     }
@@ -198,10 +228,16 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Concurrent_payments_do_not_oversell_and_retry_the_complete_transaction()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         await using (var db = postgres.Context(connection))
-        { (await db.Inventarios.SingleAsync(i => i.SucursalID == 1 && i.ProductoID == 1)).Stock = 3; await db.SaveChangesAsync(); }
-        var first = await CreateSale(client, connection); var second = await CreateSale(client, connection);
+        {
+            (await db.Inventarios.SingleAsync(i => i.SucursalID == 1 && i.ProductoID == 1)).Stock = 3;
+            await db.SaveChangesAsync();
+        }
+        var first = await CreateSale(client, connection);
+        var second = await CreateSale(client, connection);
         var responses = await Task.WhenAll(SaleState(client, first, "PAGADO"), SaleState(client, second, "PAGADO"));
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.OK);
         Assert.Single(responses, r => r.StatusCode == HttpStatusCode.BadRequest);
@@ -213,7 +249,9 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Concurrent_creations_have_unique_persisted_series()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         const int rounds = 5;
         for (var round = 0; round < rounds; round++)
         {
@@ -226,7 +264,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             }
         }
         await using var db = postgres.Context(connection);
-        Assert.Equal(8 * rounds, await db.Ventas.CountAsync()); Assert.Equal(8 * rounds, await db.Ventas.Select(v => v.Serie).Distinct().CountAsync());
+        Assert.Equal(8 * rounds, await db.Ventas.CountAsync());
+        Assert.Equal(8 * rounds, await db.Ventas.Select(v => v.Serie).Distinct().CountAsync());
         var sales = await db.Ventas.Include(v => v.Detalles).ToListAsync();
         Assert.All(sales, sale =>
         {
@@ -283,9 +322,13 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             db.Marcas.Add(new Marca { Nombre = "Must roll back", Activo = true });
             await session.SaveAsync();
         }));
-        Assert.Equal("23514", error.SqlState); Assert.Equal("forced commit failure", error.MessageText);
-        Assert.Equal(1, calls); Assert.Empty(db.ChangeTracker.Entries()); Assert.Null(db.Database.CurrentTransaction);
-        await using (var verify = postgres.Context(connection)) Assert.Empty(await verify.Marcas.ToListAsync());
+        Assert.Equal("23514", error.SqlState);
+        Assert.Equal("forced commit failure", error.MessageText);
+        Assert.Equal(1, calls);
+        Assert.Empty(db.ChangeTracker.Entries());
+        Assert.Null(db.Database.CurrentTransaction);
+        await using (var verify = postgres.Context(connection))
+            Assert.Empty(await verify.Marcas.ToListAsync());
         await db.Database.ExecuteSqlRawAsync("DROP TRIGGER fail_at_commit ON marca");
         await session.ExecuteAsync(() =>
         {
@@ -312,8 +355,11 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             db.Marcas.Add(new Marca { Nombre = "Must never commit", Activo = true });
             return Task.CompletedTask;
         }));
-        Assert.Equal("40001", error.SqlState); Assert.Equal("forced commit failure", error.MessageText);
-        Assert.Equal(8, calls); Assert.Empty(db.ChangeTracker.Entries()); Assert.Null(db.Database.CurrentTransaction);
+        Assert.Equal("40001", error.SqlState);
+        Assert.Equal("forced commit failure", error.MessageText);
+        Assert.Equal(8, calls);
+        Assert.Empty(db.ChangeTracker.Entries());
+        Assert.Null(db.Database.CurrentTransaction);
         await using var verify = postgres.Context(connection);
         Assert.Empty(await verify.Marcas.ToListAsync());
     }
@@ -321,7 +367,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     private static Task InstallCommitFailure(Data.AppDbContext db, string sqlState, bool failOnce)
     {
         // DDL cannot parameterize trigger bodies. Only these fixed test codes are allowed.
-        if (sqlState is not ("40001" or "40P01" or "23514")) throw new ArgumentOutOfRangeException(nameof(sqlState));
+        if (sqlState is not ("40001" or "40P01" or "23514"))
+            throw new ArgumentOutOfRangeException(nameof(sqlState));
         // The sequence survives rollback, making the first commit failure deterministic.
         var condition = failOnce ? "nextval('commit_attempt') = 1" : "true";
         var sql = $$"""
@@ -342,10 +389,13 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Concurrent_repeated_payment_moves_stock_and_records_transition_once()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         var id = await CreateSale(client, connection);
         var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => SaleState(client, id, "PAGADO")));
-        foreach (var response in responses) Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        foreach (var response in responses)
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         Assert.Equal(8, await Stock(connection));
         await using var db = postgres.Context(connection);
         Assert.Equal(1, await db.Logs.CountAsync(l => l.VentaID == id && l.Accion == "Cambio de estado de Venta"));
@@ -354,9 +404,14 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Promotion_association_batch_rolls_back_reactivation_on_a_later_foreign_key_failure()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         await using (var db = postgres.Context(connection))
-        { (await db.ProductosPromocion.SingleAsync()).Activo = false; await db.SaveChangesAsync(); }
+        {
+            (await db.ProductosPromocion.SingleAsync()).Activo = false;
+            await db.SaveChangesAsync();
+        }
         using var response = await client.PostAsJsonAsync("/api/ProductoPromocion", new[]
         {
             new ProductoPromocionPostDTO { ProductoID = 1, PromocionID = 1 },
@@ -370,65 +425,114 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task A_failure_after_header_insert_rolls_back_header_details_and_log()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         await using (var db = postgres.Context(connection))
         {
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION reject_log() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$; CREATE TRIGGER reject_log BEFORE INSERT ON log FOR EACH ROW EXECUTE FUNCTION reject_log();");
         }
         Assert.False((await client.PostAsJsonAsync("/api/Ventas", Sale())).IsSuccessStatusCode);
         await using var verify = postgres.Context(connection);
-        Assert.Equal(0, await verify.Ventas.CountAsync()); Assert.Equal(0, await verify.DetallesVenta.CountAsync());
+        Assert.Equal(0, await verify.Ventas.CountAsync());
+        Assert.Equal(0, await verify.DetallesVenta.CountAsync());
     }
 
     [PostgresFact]
     public async Task Transfer_stock_is_conserved_and_only_destination_receives_once()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var source = await Login(factory); using var destination = await Login(factory, 3); using var outsider = await Login(factory, 4);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var source = await Login(factory);
+        using var destination = await Login(factory, 3);
+        using var outsider = await Login(factory, 4);
         Assert.Equal(HttpStatusCode.OK, (await source.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
-        { SucursalOrigenID = 1, SucursalDestinoID = 2, UsuarioID = 999, Detalles = [new() { ProductoID = 1, Cantidad = 2 }] })).StatusCode);
-        int id; await using (var db = postgres.Context(connection))
-        { var t = await db.Traslados.SingleAsync(); id = t.TrasladoID; Assert.Equal(2, t.UsuarioID); }
+        {
+            SucursalOrigenID = 1,
+            SucursalDestinoID = 2,
+            UsuarioID = 999,
+            Detalles = [new() { ProductoID = 1, Cantidad = 2 }]
+        })).StatusCode);
+        int id;
+        await using (var db = postgres.Context(connection))
+        {
+            var t = await db.Traslados.SingleAsync();
+            id = t.TrasladoID;
+            Assert.Equal(2, t.UsuarioID);
+        }
         var details = await source.GetFromJsonAsync<JsonElement>($"/api/DetallesTraslado/{id}");
         Assert.Equal(1, details[0].GetProperty("productoID").GetInt32());
         Assert.Equal("Product 1", details[0].GetProperty("nombreProducto").GetString());
         Assert.Equal(2, details[0].GetProperty("cantidad").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"/api/Traslados/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await destination.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ENVIADO")).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "RECIBIDO"
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "ENVIADO"
+        })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ENVIADO")).StatusCode);
-        Assert.Equal(8, await Stock(connection)); Assert.Equal(0, await Stock(connection, 2));
+        Assert.Equal(8, await Stock(connection));
+        Assert.Equal(0, await Stock(connection, 2));
         Assert.Equal(HttpStatusCode.Forbidden, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "RECIBIDO")).StatusCode);
         var receipt = new TrasladoPutDTO { Estado = "RECIBIDO", SucursalID = 3 };
         Assert.Equal(HttpStatusCode.OK, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", receipt)).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", receipt)).StatusCode);
-        Assert.Equal(8, await Stock(connection)); Assert.Equal(2, await Stock(connection, 2)); Assert.Equal(7, await Stock(connection, 3));
+        Assert.Equal(8, await Stock(connection));
+        Assert.Equal(2, await Stock(connection, 2));
+        Assert.Equal(7, await Stock(connection, 3));
         Assert.Equal(HttpStatusCode.BadRequest, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ANULADO")).StatusCode);
     }
 
     [PostgresFact]
     public async Task Transfer_cancellation_restores_sent_stock_once_and_is_restricted_to_source_or_admin()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var source = await Login(factory); using var destination = await Login(factory, 3);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var source = await Login(factory);
+        using var destination = await Login(factory, 3);
         using var admin = await Login(factory, 1);
         foreach (var send in new[] { false, true })
-        foreach (var actor in new[] { source, admin })
-        {
-            Assert.Equal(HttpStatusCode.OK, (await source.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
-            { SucursalOrigenID = 1, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 2 }] })).StatusCode);
-            int id;
-            await using (var db = postgres.Context(connection)) id = await db.Traslados.MaxAsync(t => t.TrasladoID);
-            if (send) Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
-            Assert.Equal(send ? 8 : 10, await Stock(connection));
-            Assert.Equal(HttpStatusCode.Forbidden, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" })).StatusCode);
-            for (var repeat = 0; repeat < 2; repeat++)
-                Assert.Equal(HttpStatusCode.OK, (await actor.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" })).StatusCode);
-            Assert.Equal(10, await Stock(connection)); Assert.Equal(0, await Stock(connection, 2));
-            Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
-            Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
-        }
+            foreach (var actor in new[] { source, admin })
+            {
+                Assert.Equal(HttpStatusCode.OK, (await source.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
+                {
+                    SucursalOrigenID = 1,
+                    SucursalDestinoID = 2,
+                    Detalles = [new() { ProductoID = 1, Cantidad = 2 }]
+                })).StatusCode);
+                int id;
+                await using (var db = postgres.Context(connection))
+                    id = await db.Traslados.MaxAsync(t => t.TrasladoID);
+                if (send)
+                    Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new
+                    {
+                        estado = "ENVIADO"
+                    })).StatusCode);
+                Assert.Equal(send ? 8 : 10, await Stock(connection));
+                Assert.Equal(HttpStatusCode.Forbidden, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new
+                {
+                    estado = "ANULADO"
+                })).StatusCode);
+                for (var repeat = 0; repeat < 2; repeat++)
+                    Assert.Equal(HttpStatusCode.OK, (await actor.PutAsJsonAsync($"/api/Traslados/{id}", new
+                    {
+                        estado = "ANULADO"
+                    })).StatusCode);
+                Assert.Equal(10, await Stock(connection));
+                Assert.Equal(0, await Stock(connection, 2));
+                Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new
+                {
+                    estado = "ENVIADO"
+                })).StatusCode);
+                Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new
+                {
+                    estado = "RECIBIDO"
+                })).StatusCode);
+            }
         var canceled = await source.GetFromJsonAsync<JsonElement>("/api/Traslados?sucursalIDSolicitante=1&filtro=anulado");
         Assert.Equal(4, canceled.GetProperty("totalCount").GetInt32());
     }
@@ -436,37 +540,74 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Transfer_admin_can_manage_other_branches_and_failed_send_preserves_stock_and_state()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
         using var admin = await Login(factory, 1);
-        using var source = await Login(factory, 4); using var destination = await Login(factory, 3);
+        using var source = await Login(factory, 4);
+        using var destination = await Login(factory, 3);
         Assert.Equal(HttpStatusCode.Forbidden, (await destination.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
-        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 3 }] })).StatusCode);
+        {
+            SucursalOrigenID = 3,
+            SucursalDestinoID = 2,
+            Detalles = [new() { ProductoID = 1, Cantidad = 3 }]
+        })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
-        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 8 }] })).StatusCode);
+        {
+            SucursalOrigenID = 3,
+            SucursalDestinoID = 2,
+            Detalles = [new() { ProductoID = 1, Cantidad = 8 }]
+        })).StatusCode);
         int id;
-        await using (var db = postgres.Context(connection)) id = await db.Traslados.Select(t => t.TrasladoID).SingleAsync();
-        Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
-        Assert.Equal(7, await Stock(connection, 3)); Assert.Equal(0, await Stock(connection, 2));
+        await using (var db = postgres.Context(connection))
+            id = await db.Traslados.Select(t => t.TrasladoID).SingleAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "ENVIADO"
+        })).StatusCode);
+        Assert.Equal(7, await Stock(connection, 3));
+        Assert.Equal(0, await Stock(connection, 2));
         var transfer = await admin.GetFromJsonAsync<JsonElement>($"/api/Traslados/{id}");
         Assert.Equal("SOLICITADO", transfer.GetProperty("estado").GetString());
         Assert.Equal(JsonValueKind.Null, transfer.GetProperty("fechaEnvio").ValueKind);
-        await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" });
+        await admin.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "ANULADO"
+        });
         Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
-        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 3 }] })).StatusCode);
-        await using (var db = postgres.Context(connection)) id = await db.Traslados.MaxAsync(t => t.TrasladoID);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
-        Assert.Equal(4, await Stock(connection, 3)); Assert.Equal(3, await Stock(connection, 2));
+        {
+            SucursalOrigenID = 3,
+            SucursalDestinoID = 2,
+            Detalles = [new() { ProductoID = 1, Cantidad = 3 }]
+        })).StatusCode);
+        await using (var db = postgres.Context(connection))
+            id = await db.Traslados.MaxAsync(t => t.TrasladoID);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "ENVIADO"
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new
+        {
+            estado = "RECIBIDO"
+        })).StatusCode);
+        Assert.Equal(4, await Stock(connection, 3));
+        Assert.Equal(3, await Stock(connection, 2));
     }
 
     [PostgresFact]
     public async Task Promotions_respect_dates_and_never_produce_negative_prices()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         await using (var db = postgres.Context(connection))
-        { var p = await db.Promociones.SingleAsync(); p.FechaFin = DateTime.UtcNow.AddDays(-2); await db.SaveChangesAsync(); }
+        {
+            var p = await db.Promociones.SingleAsync();
+            p.FechaFin = DateTime.UtcNow.AddDays(-2);
+            await db.SaveChangesAsync();
+        }
         await CreateSale(client, connection);
-        await using (var db = postgres.Context(connection)) Assert.Equal(200m, (await db.Ventas.SingleAsync()).Total);
+        await using (var db = postgres.Context(connection))
+            Assert.Equal(200m, (await db.Ventas.SingleAsync()).Total);
         var product = new Producto { PrecioUnitario = 100m };
         Assert.Equal(0m, PromotionPricing.Price(product.PrecioUnitario, new Promocion { TipoDescuento = "FIJO", ValorDescuento = 200 }));
         Assert.Throws<ArgumentException>(() => PromotionPricing.Validate("PORCENTAJE", 101, DateTime.UtcNow, DateTime.UtcNow.AddDays(1)));
@@ -484,7 +625,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             ["Backup:PgDumpPath"] = PostgresFixture.Tool("pg_dump")
         }).Build();
         await new BackupService(new Data.Backups.PostgresBackupExporter(config), storage, true, new BackupExecutionLock()).GenerarBackupAsync();
-        Assert.True(storage.Inspected); Assert.False(File.Exists(storage.Path));
+        Assert.True(storage.Inspected);
+        Assert.False(File.Exists(storage.Path));
         var exporter = new Data.Backups.PostgresBackupExporter(config);
         string? failedPath = null;
         await Assert.ThrowsAsync<IOException>(() => exporter.ExportAsync((path, _) =>
@@ -505,18 +647,27 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
         Assert.NotNull(cancelledPath);
         Assert.False(Directory.Exists(Path.GetDirectoryName(cancelledPath)));
         var invalid = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
-        { ["ConnectionStrings:DefaultConnection"] = connection, ["Backup:PgDumpPath"] = "missing_pg_dump_executable" }).Build();
+        {
+            ["ConnectionStrings:DefaultConnection"] = connection,
+            ["Backup:PgDumpPath"] = "missing_pg_dump_executable"
+        }).Build();
         await Assert.ThrowsAsync<InvalidOperationException>(() => new BackupService(new Data.Backups.PostgresBackupExporter(invalid), storage, true, new BackupExecutionLock()).GenerarBackupAsync());
     }
     [PostgresFact]
     public async Task Catalogue_reactivation_duplicates_and_pagination_behave_consistently()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var client = await Login(factory); using var admin = await Login(factory, 1);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
+        using var admin = await Login(factory, 1);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/Categorias", "Other")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await client.PutAsJsonAsync("/api/Categorias/1", "Other")).StatusCode);
         await using (var db = postgres.Context(connection))
-        { (await db.Marcas.SingleAsync()).Activo = false; (await db.Categorias.SingleAsync(c => c.CategoriaProductoID == 1)).Activo = false; await db.SaveChangesAsync(); }
+        {
+            (await db.Marcas.SingleAsync()).Activo = false;
+            (await db.Categorias.SingleAsync(c => c.CategoriaProductoID == 1)).Activo = false;
+            await db.SaveChangesAsync();
+        }
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/Marcas", new MarcaAlterDTO { Nombre = "Brand", ImagenUrl = "test" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await client.PostAsJsonAsync("/api/Categorias", "Category")).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await client.GetAsync("/api/Marcas/paginados?pageSize=0")).StatusCode);
@@ -527,17 +678,28 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
         Assert.Single(branches.GetProperty("items").EnumerateArray());
         Assert.Equal(3, branches.GetProperty("totalCount").GetInt32());
         Assert.Equal(HttpStatusCode.Conflict, (await admin.PutAsJsonAsync("/api/Usuarios/2", new UsuarioAlterDTO
-        { Nombre = "Different person", NombreUsuario = "user3", Email = "different@example.test", RolID = 2 })).StatusCode);
+        {
+            Nombre = "Different person",
+            NombreUsuario = "user3",
+            Email = "different@example.test",
+            RolID = 2
+        })).StatusCode);
     }
 
     [PostgresFact]
     public async Task Reports_only_count_paid_sales_in_the_requested_year_and_history_keeps_applied_price()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var client = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var client = await Login(factory);
         await CreateSale(client, connection, Sale(50));
-        var paid = await CreateSale(client, connection); await SaleState(client, paid, "PAGADO");
-        var canceled = await CreateSale(client, connection, Sale(3)); await SaleState(client, canceled, "PAGADO"); await SaleState(client, canceled, "CANCELADO");
-        var previousYear = await CreateSale(client, connection, Sale(1)); await SaleState(client, previousYear, "PAGADO");
+        var paid = await CreateSale(client, connection);
+        await SaleState(client, paid, "PAGADO");
+        var canceled = await CreateSale(client, connection, Sale(3));
+        await SaleState(client, canceled, "PAGADO");
+        await SaleState(client, canceled, "CANCELADO");
+        var previousYear = await CreateSale(client, connection, Sale(1));
+        await SaleState(client, previousYear, "PAGADO");
         await using (var db = postgres.Context(connection))
         {
             (await db.Ventas.FindAsync(paid))!.Fecha = new DateTime(2026, 1, 1, 0, 0, 0, DateTimeKind.Utc);
@@ -557,7 +719,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Carrito_and_cotizacion_repository_updates_persist_details()
     {
-        var connection = await Seed(); await using var db = postgres.Context(connection);
+        var connection = await Seed();
+        await using var db = postgres.Context(connection);
         var carts = new Data.Repositories.Implementations.Carritos.CarritoRepository(db);
         var cart = new Entities.Carrito.Carrito
         {
@@ -600,9 +763,16 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
 
     private static async Task<HttpClient> LoginCustomer(CommerceApiFactory factory, string username = "client")
     {
-        var client = factory.CreateClient(new() { BaseAddress = new Uri("https://localhost"), AllowAutoRedirect = false });
+        var client = factory.CreateClient(new()
+        {
+            BaseAddress = new Uri("https://localhost"),
+            AllowAutoRedirect = false
+        });
         using var response = await client.PostAsJsonAsync("/api/Clientes/login", new LoginDTO
-        { NombreUsuario = username, Contrasena = SecurityApiFactory.Password });
+        {
+            NombreUsuario = username,
+            Contrasena = SecurityApiFactory.Password
+        });
         Assert.Equal(HttpStatusCode.OK, response.StatusCode);
         var body = await response.Content.ReadFromJsonAsync<JsonElement>();
         client.DefaultRequestHeaders.Authorization = new("Bearer", body.GetProperty("token").GetString());
@@ -610,7 +780,10 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     }
 
     private static CotizacionPostDTO Quote(int branch = 1) => new()
-    { SucursalID = branch, Detalles = [new() { ProductoID = 1, Cantidad = 2 }] };
+    {
+        SucursalID = branch,
+        Detalles = [new() { ProductoID = 1, Cantidad = 2 }]
+    };
 
     private static async Task<CotizacionGetDTO> CreateQuote(HttpClient client, CotizacionPostDTO? request = null)
     {
@@ -626,33 +799,49 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Cart_is_private_recalculates_prices_and_invalid_batches_are_atomic()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var customer = await LoginCustomer(factory); using var employee = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var customer = await LoginCustomer(factory);
+        using var employee = await Login(factory);
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.GetAsync("/api/Carritos/actual")).StatusCode);
         var empty = await customer.GetFromJsonAsync<CarritoGetDTO>("/api/Carritos/actual");
-        Assert.Null(empty!.CarritoID); Assert.Empty(empty.Detalles);
+        Assert.Null(empty!.CarritoID);
+        Assert.Empty(empty.Detalles);
         using var put = await customer.PutAsJsonAsync("/api/Carritos/actual", new
         {
-            clienteID = 999, total = 0.01m,
+            clienteID = 999,
+            total = 0.01m,
             detalles = new[] { new { productoID = 1, cantidad = 2, precioUnitario = 0.01m, subtotal = 0.01m } }
         });
         Assert.Equal(HttpStatusCode.OK, put.StatusCode);
         var cart = (await put.Content.ReadFromJsonAsync<CarritoGetDTO>())!;
-        Assert.Equal(1, cart.ClienteID); Assert.Equal(180m, cart.Total); Assert.Equal(90m, cart.Detalles.Single().PrecioUnitario);
+        Assert.Equal(1, cart.ClienteID);
+        Assert.Equal(180m, cart.Total);
+        Assert.Equal(90m, cart.Detalles.Single().PrecioUnitario);
         foreach (var lines in new[]
         {
             new[] { new ProductoCantidadDTO { ProductoID = 1, Cantidad = 0 } },
             new[] { new ProductoCantidadDTO { ProductoID = 1, Cantidad = 1 }, new ProductoCantidadDTO { ProductoID = 1, Cantidad = 2 } }
         })
-            Assert.Equal(HttpStatusCode.BadRequest, (await customer.PutAsJsonAsync("/api/Carritos/actual", new { detalles = lines })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await customer.PutAsJsonAsync("/api/Carritos/actual", new
+            {
+                detalles = lines
+            })).StatusCode);
         Assert.Equal(HttpStatusCode.NotFound, (await customer.PutAsJsonAsync("/api/Carritos/actual", new
-        { detalles = new[] { new { productoID = 1, cantidad = 3 }, new { productoID = 999, cantidad = 1 } } })).StatusCode);
-        Assert.Equal(HttpStatusCode.BadRequest, (await customer.PutAsJsonAsync("/api/Carritos/actual", new { detalles = (object?)null })).StatusCode);
+        {
+            detalles = new[] { new { productoID = 1, cantidad = 3 }, new { productoID = 999, cantidad = 1 } }
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await customer.PutAsJsonAsync("/api/Carritos/actual", new
+        {
+            detalles = (object?)null
+        })).StatusCode);
         await using (var db = postgres.Context(connection))
         {
             var persisted = await db.Carritos.Include(c => c.Detalles).SingleAsync();
-            Assert.Equal(180m, persisted.Total); Assert.Equal(2, persisted.Detalles.Single().Cantidad);
-            (await db.Productos.FindAsync(1))!.PrecioUnitario = 120; await db.SaveChangesAsync();
+            Assert.Equal(180m, persisted.Total);
+            Assert.Equal(2, persisted.Detalles.Single().Cantidad);
+            (await db.Productos.FindAsync(1))!.PrecioUnitario = 120;
+            await db.SaveChangesAsync();
         }
         Assert.Equal(216m, (await customer.GetFromJsonAsync<CarritoGetDTO>("/api/Carritos/actual"))!.Total);
         Assert.Equal(10, await Stock(connection));
@@ -661,23 +850,35 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Concurrent_cart_creation_has_one_owner_cart_and_inactive_products_can_be_removed()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var customer = await LoginCustomer(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var customer = await LoginCustomer(factory);
         var responses = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => customer.PutAsJsonAsync(
             "/api/Carritos/actual/productos/1", new CarritoCantidadDTO { Cantidad = 2 })));
-        foreach (var response in responses) Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        foreach (var response in responses)
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         await using (var db = postgres.Context(connection))
         {
             Assert.Equal(1, await db.Carritos.CountAsync());
-            var cart = await db.Carritos.Include(c => c.Detalles).SingleAsync(); Assert.Single(cart.Detalles);
+            var cart = await db.Carritos.Include(c => c.Detalles).SingleAsync();
+            Assert.Single(cart.Detalles);
             Assert.Equal(2, cart.Detalles.Single().Cantidad);
-            (await db.Productos.FindAsync(1))!.Activo = false; await db.SaveChangesAsync();
+            (await db.Productos.FindAsync(1))!.Activo = false;
+            await db.SaveChangesAsync();
         }
         Assert.False((await customer.GetFromJsonAsync<CarritoGetDTO>("/api/Carritos/actual"))!.Detalles.Single().ProductoActivo);
-        Assert.Equal(HttpStatusCode.Conflict, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/1", new { cantidad = 3 })).StatusCode);
+        Assert.Equal(HttpStatusCode.Conflict, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/1", new
+        {
+            cantidad = 3
+        })).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await customer.DeleteAsync("/api/Carritos/actual/productos/1")).StatusCode);
         Assert.Equal(HttpStatusCode.NoContent, (await customer.DeleteAsync("/api/Carritos/actual/productos/1")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/2", new { cantidad = 1 })).StatusCode);
-        for (var i = 0; i < 2; i++) Assert.Equal(HttpStatusCode.NoContent, (await customer.DeleteAsync("/api/Carritos/actual")).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/2", new
+        {
+            cantidad = 1
+        })).StatusCode);
+        for (var i = 0; i < 2; i++)
+            Assert.Equal(HttpStatusCode.NoContent, (await customer.DeleteAsync("/api/Carritos/actual")).StatusCode);
         Assert.Empty((await customer.GetFromJsonAsync<CarritoGetDTO>("/api/Carritos/actual"))!.Detalles);
         Assert.Equal(10, await Stock(connection));
     }
@@ -685,18 +886,37 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Quotes_from_cart_keep_cart_and_stock_and_report_branch_availability()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var customer = await LoginCustomer(factory); using var employee = await Login(factory);
-        Assert.Equal(HttpStatusCode.Conflict, (await customer.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new { sucursalID = 2 })).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/1", new { cantidad = 2 })).StatusCode);
-        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new { sucursalID = 1 })).StatusCode);
-        using var response = await customer.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new { sucursalID = 2, clienteID = 999, totalEstimado = 1 });
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var customer = await LoginCustomer(factory);
+        using var employee = await Login(factory);
+        Assert.Equal(HttpStatusCode.Conflict, (await customer.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new
+        {
+            sucursalID = 2
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await customer.PutAsJsonAsync("/api/Carritos/actual/productos/1", new
+        {
+            cantidad = 2
+        })).StatusCode);
+        Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new
+        {
+            sucursalID = 1
+        })).StatusCode);
+        using var response = await customer.PostAsJsonAsync("/api/Cotizaciones/desde-carrito", new
+        {
+            sucursalID = 2,
+            clienteID = 999,
+            totalEstimado = 1
+        });
         Assert.Equal(HttpStatusCode.Created, response.StatusCode);
         var quote = (await response.Content.ReadFromJsonAsync<CotizacionGetDTO>())!;
-        Assert.Equal("BORRADOR", quote.Estado); Assert.Equal(1, quote.ClienteID); Assert.Equal(180m, quote.TotalEstimado);
+        Assert.Equal("BORRADOR", quote.Estado);
+        Assert.Equal(1, quote.ClienteID);
+        Assert.Equal(180m, quote.TotalEstimado);
         Assert.False(quote.Detalles.Single().ExistenciaDisponible);
         Assert.Single((await customer.GetFromJsonAsync<CarritoGetDTO>("/api/Carritos/actual"))!.Detalles);
-        Assert.Equal(10, await Stock(connection)); Assert.Equal(0, await Stock(connection, 2));
+        Assert.Equal(10, await Stock(connection));
+        Assert.Equal(0, await Stock(connection, 2));
         Assert.Equal(HttpStatusCode.BadRequest, (await customer.PostAsJsonAsync("/api/Cotizaciones", Quote(999))).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await customer.PostAsJsonAsync("/api/Cotizaciones", new CotizacionPostDTO { SucursalID = 1 })).StatusCode);
     }
@@ -710,10 +930,14 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
             db.Clientes.Add(new Cliente { NombreUsuario = "other", Nombre = "Other", Contrasena = Hash, Activo = true, FechaRegistro = DateTime.UtcNow });
             await db.SaveChangesAsync();
         }
-        using var factory = new CommerceApiFactory(connection); using var customer = await LoginCustomer(factory);
-        using var other = await LoginCustomer(factory, "other"); using var employee = await Login(factory);
-        using var outsider = await Login(factory, 3); using var admin = await Login(factory, 1);
-        var quote = await CreateQuote(customer); var id = quote.CotizacionID;
+        using var factory = new CommerceApiFactory(connection);
+        using var customer = await LoginCustomer(factory);
+        using var other = await LoginCustomer(factory, "other");
+        using var employee = await Login(factory);
+        using var outsider = await Login(factory, 3);
+        using var admin = await Login(factory, 1);
+        var quote = await CreateQuote(customer);
+        var id = quote.CotizacionID;
         var otherQuote = await CreateQuote(other, Quote(2));
         Assert.Equal(HttpStatusCode.Forbidden, (await other.GetAsync($"/api/Cotizaciones/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"/api/Cotizaciones/{id}")).StatusCode);
@@ -721,9 +945,11 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
         Assert.Equal(HttpStatusCode.Forbidden, (await other.PutAsJsonAsync($"/api/Cotizaciones/{id}", new CotizacionPutDTO { Detalles = Quote().Detalles })).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await QuoteState(other, id, "ANULADA")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await QuoteState(outsider, id, "EMITIDA")).StatusCode);
-        var forged = Quote(); forged.ClienteID = otherQuote.ClienteID;
+        var forged = Quote();
+        forged.ClienteID = otherQuote.ClienteID;
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.PostAsJsonAsync("/api/Cotizaciones", forged)).StatusCode);
-        var crossBranch = Quote(2); crossBranch.ClienteID = 1;
+        var crossBranch = Quote(2);
+        crossBranch.ClienteID = 1;
         Assert.Equal(HttpStatusCode.Forbidden, (await employee.PostAsJsonAsync("/api/Cotizaciones", crossBranch)).StatusCode);
         Assert.Equal(HttpStatusCode.BadRequest, (await employee.PostAsJsonAsync("/api/Cotizaciones", Quote())).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await customer.GetAsync($"/api/Cotizaciones?clienteId={otherQuote.ClienteID}")).StatusCode);
@@ -742,27 +968,41 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Quote_issue_refreshes_prices_and_terminal_states_keep_prices_without_stock_effects()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
-        using var customer = await LoginCustomer(factory); using var employee = await Login(factory);
-        var quote = await CreateQuote(customer); var id = quote.CotizacionID;
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var customer = await LoginCustomer(factory);
+        using var employee = await Login(factory);
+        var quote = await CreateQuote(customer);
+        var id = quote.CotizacionID;
         Assert.Equal(HttpStatusCode.Forbidden, (await QuoteState(customer, id, "EMITIDA")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await QuoteState(customer, id, "ACEPTADA")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await customer.PutAsJsonAsync($"/api/Cotizaciones/{id}", new CotizacionPutDTO
-        { Detalles = [new() { ProductoID = 1, Cantidad = 3 }] })).StatusCode);
+        {
+            Detalles = [new() { ProductoID = 1, Cantidad = 3 }]
+        })).StatusCode);
         await using (var db = postgres.Context(connection))
-        { (await db.Productos.FindAsync(1))!.PrecioUnitario = 120; await db.SaveChangesAsync(); }
-        using var issued = await QuoteState(employee, id, "emitida"); Assert.Equal(HttpStatusCode.OK, issued.StatusCode);
+        {
+            (await db.Productos.FindAsync(1))!.PrecioUnitario = 120;
+            await db.SaveChangesAsync();
+        }
+        using var issued = await QuoteState(employee, id, "emitida");
+        Assert.Equal(HttpStatusCode.OK, issued.StatusCode);
         Assert.Equal(324m, (await issued.Content.ReadFromJsonAsync<CotizacionGetDTO>())!.TotalEstimado);
         await using (var db = postgres.Context(connection))
-        { (await db.Productos.FindAsync(1))!.PrecioUnitario = 200; await db.SaveChangesAsync(); }
+        {
+            (await db.Productos.FindAsync(1))!.PrecioUnitario = 200;
+            await db.SaveChangesAsync();
+        }
         Assert.Equal(HttpStatusCode.OK, (await QuoteState(employee, id, "EMITIDA")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await customer.PutAsJsonAsync($"/api/Cotizaciones/{id}", new CotizacionPutDTO { Detalles = Quote().Detalles })).StatusCode);
         var accepted = await Task.WhenAll(Enumerable.Range(0, 4).Select(_ => QuoteState(customer, id, "ACEPTADA")));
-        foreach (var response in accepted) Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
+        foreach (var response in accepted)
+            Assert.True(response.IsSuccessStatusCode, await response.Content.ReadAsStringAsync());
         Assert.Equal(HttpStatusCode.Conflict, (await QuoteState(employee, id, "BORRADOR")).StatusCode);
         Assert.Equal(HttpStatusCode.Conflict, (await QuoteState(customer, id, "RECHAZADA")).StatusCode);
         var persisted = (await customer.GetFromJsonAsync<CotizacionGetDTO>($"/api/Cotizaciones/{id}"))!;
-        Assert.Equal("ACEPTADA", persisted.Estado); Assert.Equal(324m, persisted.TotalEstimado);
+        Assert.Equal("ACEPTADA", persisted.Estado);
+        Assert.Equal(324m, persisted.TotalEstimado);
         var canceled = await CreateQuote(customer);
         Assert.Equal(HttpStatusCode.OK, (await QuoteState(customer, canceled.CotizacionID, "ANULADA")).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await QuoteState(customer, canceled.CotizacionID, "ANULADA")).StatusCode);
@@ -779,14 +1019,18 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
     [PostgresFact]
     public async Task Quote_log_failure_rolls_back_header_and_lines()
     {
-        var connection = await Seed(); using var factory = new CommerceApiFactory(connection); using var employee = await Login(factory);
+        var connection = await Seed();
+        using var factory = new CommerceApiFactory(connection);
+        using var employee = await Login(factory);
         await using (var db = postgres.Context(connection))
             await db.Database.ExecuteSqlRawAsync("CREATE FUNCTION reject_log() RETURNS trigger LANGUAGE plpgsql AS $$ BEGIN RAISE EXCEPTION 'test failure'; END $$; CREATE TRIGGER reject_log BEFORE INSERT ON log FOR EACH ROW EXECUTE FUNCTION reject_log();");
-        var request = Quote(); request.ClienteID = 1;
+        var request = Quote();
+        request.ClienteID = 1;
         Assert.False((await employee.PostAsJsonAsync("/api/Cotizaciones", request)).IsSuccessStatusCode);
         await using var verify = postgres.Context(connection);
         Assert.Equal(0, await verify.Cotizaciones.CountAsync());
-        Assert.Equal(0, await verify.Set<Entities.Cotizaciones.DetalleCotizacion>().CountAsync()); Assert.Equal(10, await Stock(connection));
+        Assert.Equal(0, await verify.Set<Entities.Cotizaciones.DetalleCotizacion>().CountAsync());
+        Assert.Equal(10, await Stock(connection));
     }
 
     private sealed class InspectBackup(PostgresFixture postgres) : IBackupStorage
@@ -796,7 +1040,8 @@ public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IC
         {
             Path = path;
             var listing = PostgresFixture.Run(PostgresFixture.Tool("pg_restore"), "--list", path);
-            Assert.Contains("producto", listing); Assert.Contains("inventario", listing);
+            Assert.Contains("producto", listing);
+            Assert.Contains("inventario", listing);
             var target = new Npgsql.NpgsqlConnectionStringBuilder(postgres.NewConnection());
             var admin = new Npgsql.NpgsqlConnectionStringBuilder(target.ConnectionString) { Database = "postgres" };
             await using (var connection = new Npgsql.NpgsqlConnection(admin.ConnectionString))

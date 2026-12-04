@@ -53,36 +53,38 @@ namespace Business.Services.Productos
 
         public async Task ActualizarAsync(int id, PromocionDTO promocionDto)
         {
-            await _store.ExecuteAsync(async () => {
-            if (id <= 0)
-                throw new ArgumentException("El ID de la Promoción debe ser un número entero positivo.");
-            
-            await ValidarPromocionAsync(promocionDto, id);
-
-
-            bool existe = await _repository.ExistePorIdAsync(id);
-
-            if (!existe)
-                throw new KeyNotFoundException($"La Promoción no existe.");
-
-            var promocion = new Promocion
+            await _store.ExecuteAsync(async () =>
             {
-                PromocionID = id,
-                Nombre = promocionDto.Nombre,
-                TipoDescuento = promocionDto.TipoDescuento,
-                ValorDescuento = promocionDto.ValorDescuento,
-                FechaInicio = promocionDto.FechaInicio,
-                FechaFin = promocionDto.FechaFin,
-            };
+                if (id <= 0)
+                    throw new ArgumentException("El ID de la Promoción debe ser un número entero positivo.");
 
-            await _repository.ActualizarAsync(promocion);
+                await ValidarPromocionAsync(promocionDto, id);
 
-            if (promocionDto.Productos is not null) {
-                var ids = promocionDto.Productos.Select(p => p?.ProductoID ?? 0).ToArray();
-                if (ids.Length > 100 || ids.Any(key => key <= 0) || ids.Distinct().Count() != ids.Length)
-                    throw new ArgumentException("Indique hasta 100 productos válidos sin repetir.");
-                await _repository.ReemplazarProductosAsync(id, ids);
-            }
+
+                bool existe = await _repository.ExistePorIdAsync(id);
+
+                if (!existe)
+                    throw new KeyNotFoundException($"La Promoción no existe.");
+
+                var promocion = new Promocion
+                {
+                    PromocionID = id,
+                    Nombre = promocionDto.Nombre,
+                    TipoDescuento = promocionDto.TipoDescuento,
+                    ValorDescuento = promocionDto.ValorDescuento,
+                    FechaInicio = promocionDto.FechaInicio,
+                    FechaFin = promocionDto.FechaFin,
+                };
+
+                await _repository.ActualizarAsync(promocion);
+
+                if (promocionDto.Productos is not null)
+                {
+                    var ids = promocionDto.Productos.Select(p => p?.ProductoID ?? 0).ToArray();
+                    if (ids.Length > 100 || ids.Any(key => key <= 0) || ids.Distinct().Count() != ids.Length)
+                        throw new ArgumentException("Indique hasta 100 productos válidos sin repetir.");
+                    await _repository.ReemplazarProductosAsync(id, ids);
+                }
             });
         }
 

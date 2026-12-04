@@ -31,7 +31,7 @@ public sealed class JwtTokenService(IConfiguration configuration) : ITokenServic
         var key = new SymmetricSecurityKey(Encoding.UTF8.GetBytes(configuration["Jwt:Secret"]!));
         var token = new JwtSecurityToken(configuration["Jwt:Issuer"], configuration["Jwt:Audience"],
             claims, now, now.AddHours(12), new SigningCredentials(key, SecurityAlgorithms.HmacSha256));
-        
+
         return new JwtSecurityTokenHandler().WriteToken(token);
     }
 }
