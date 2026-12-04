@@ -74,20 +74,29 @@ namespace Data.Repositories.Implementations.Cotizaciones
         }
 
         public async Task<PagedResult<CotizacionListadoDTO>> ObtenerPaginadasAsync(int? clienteId, int? sucursalId,
-            string? estado, int pageNumber, int pageSize)
+            string? estado, int pageNumber, int pageSize, DocumentoFiltrosDTO? filtros = null)
         {
             Pagination.Validate(pageNumber, pageSize);
             var query = _context.Cotizaciones.AsNoTracking();
             if (clienteId.HasValue) query = query.Where(c => c.ClienteID == clienteId.Value);
             if (sucursalId.HasValue) query = query.Where(c => c.SucursalID == sucursalId.Value);
             if (estado is not null) query = query.Where(c => c.Estado == estado);
+            if (!string.IsNullOrWhiteSpace(filtros?.Busqueda))
+            {
+                var term = filtros.Busqueda.Trim().ToLowerInvariant();
+                var id = int.TryParse(term.TrimStart('#'), out var number) ? number : 0;
+                query = query.Where(c => c.CotizacionID == id || c.Cliente.Nombre.ToLower().Contains(term));
+            }
+            if (filtros?.DesdeUtc is { } desde) query = query.Where(c => c.Fecha >= desde);
+            if (filtros?.HastaUtcExclusiva is { } hasta) query = query.Where(c => c.Fecha < hasta);
             var total = await query.CountAsync();
             var items = await query.OrderByDescending(c => c.Fecha).ThenByDescending(c => c.CotizacionID)
                 .Skip((pageNumber - 1) * pageSize).Take(pageSize)
                 .Select(c => new CotizacionListadoDTO
                 {
                     CotizacionID = c.CotizacionID, ClienteID = c.ClienteID, SucursalID = c.SucursalID,
-                    Fecha = c.Fecha, Estado = c.Estado, TotalEstimado = c.TotalEstimado
+                    Fecha = c.Fecha, Estado = c.Estado, TotalEstimado = c.TotalEstimado,
+                    NombreCliente = c.Cliente.Nombre, NombreSucursal = c.Sucursal.Nombre
                 }).ToArrayAsync();
             return new PagedResult<CotizacionListadoDTO>
                 { Items = items, TotalCount = total, PageNumber = pageNumber, PageSize = pageSize };

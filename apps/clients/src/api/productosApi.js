@@ -40,11 +40,11 @@ export const productosApi = createApi({
       query: (id) => `/productos/${id}/cliente`,
     }),
     getInventarioProducto: builder.query({
-      query: (id) => `/inventarios/producto/${id}`,
+      query: (id) => `/tienda/productos/${id}/disponibilidad`,
     }),
-    getInventariosParaCarrito: builder.mutation({
+    getInventariosParaCarrito: builder.query({
       query: ({ id, productoIds }) => ({
-        url: `/inventarios/stock-por-sucursal/${id}`,
+        url: `/tienda/sucursales/${id}/disponibilidad`,
         method: "POST",
         body: productoIds,
         headers: {
@@ -58,7 +58,7 @@ export const productosApi = createApi({
 
         if (busqueda) params.append("busqueda", busqueda);
         if (busqueda) params.append("sucursalId", sucursalId);
-        return `/productos/cotizacion-buscar?${params.toString()}`;
+        return `/tienda/productos?${params.toString()}`;
       },
     }),
   }),
@@ -68,6 +68,6 @@ export const {
   useGetProductosQuery,
   useGetProductoByIdQuery,
   useGetInventarioProductoQuery,
-  useGetInventariosParaCarritoMutation,
+  useGetInventariosParaCarritoQuery,
   useGetBuscarProductosCotizacionQuery,
 } = productosApi;

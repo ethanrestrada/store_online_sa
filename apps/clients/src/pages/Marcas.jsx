@@ -3,9 +3,10 @@ import Loader from "../components/Loader";
 import "./Marcas.css";
 
 function Marcas() {
-  const { data: marcas, isLoading } = useGetMarcasQuery();
+  const { currentData: marcas, isFetching, isError, refetch } = useGetMarcasQuery();
 
-  if (isLoading) return <Loader />;
+  if (isFetching) return <Loader />;
+  if (isError || !marcas) return <div role="alert"><p>No se pudieron cargar las marcas.</p><button onClick={refetch}>Reintentar</button></div>;
 
   return (
     <div className="marcas-container">
@@ -13,8 +14,9 @@ function Marcas() {
         <h1>Marcas asociadas</h1>
       </div>
       <div className="marcas-cards">
-        {marcas.map((m, index) => (
-          <div className="marca-card" key={index}>
+        {marcas.length === 0 && <p role="status">No hay marcas disponibles.</p>}
+        {marcas.map((m) => (
+          <div className="marca-card" key={m.marcaID}>
             <figure>
               <img src={m.imagenUrl} alt={m.nombre} />
               <figcaption>{m.nombre}</figcaption>

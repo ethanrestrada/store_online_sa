@@ -6,4 +6,9 @@
     <Nullable>enable</Nullable>
   </PropertyGroup>
 
+  <ItemGroup>
+    <Folder Include="Pedidos\" />
+    <Compile Update="Pedidos\Pedido.cs" Visible="true" />
+  </ItemGroup>
+
 </Project>

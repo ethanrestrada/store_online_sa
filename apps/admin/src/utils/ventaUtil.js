@@ -1,35 +1,16 @@
-const user = JSON.parse(localStorage.getItem("user"));
-const sucursalID = user?.sucursal.sucursalID;
+import { getEmployeeSession } from "@store/auth";
 
 import { formatearPrecio } from "./productUtil";
 
 export const headers = ["#", "Serie", "Fecha", "Estado", "Total", ""];
-export const formTableHeader = [
-  "#",
-  "Producto",
-  "Cantidad",
-  "Precio Unitario",
-  "Precio Descuento",
-  "Promo",
-  "Subt. original",
-  "Subt. final",
-];
-
-export const initialFilter = {
+export const getInitialFilter = () => ({
   pageNumber: 1,
   pageSize: 10,
   orderBy: "nombre asc",
   busqueda: null,
-  filtro: "activo",
-  sucursalID,
-};
-
-export const initialForm = {
-  fecha: new Date().toISOString().split("T")[0],
-  clienteID: 0,
-  estado: "PENDIENTE",
-  detalles: [],
-};
+  filtro: "todos",
+  sucursalID: getEmployeeSession()?.branchId,
+});
 
 export function buildRow(venta) {
   const fecha = new Date(venta.fecha);
@@ -87,55 +68,3 @@ export const ordenarPor = [
     order: "nombreCliente desc",
   },
 ];
-
-export const fields = [
-  {
-    label: "Fecha",
-    name: "fecha",
-    type: "date",
-    iconName: "date",
-    alone: true,
-  },
-];
-
-export const getSelectFields = (estado = "PENDIENTE", isEditPage) => [
-  {
-    label: "Estado",
-    name: "estado",
-    options:
-      estado === "PAGADO"
-        ? [{ order: "PAGADO", label: "Pagado" }]
-        : isEditPage
-        ? [
-            { order: "PENDIENTE", label: "Pendiente" },
-            { order: "PAGADO", label: "Pagado" },
-            { order: "CANCELADO", label: "Cancelado" },
-          ]
-        : [{ order: "PENDIENTE", label: "Pendiente" }],
-    initialValue:
-      estado === "PAGADO"
-        ? { order: "PAGADO", label: "Pagado" }
-        : (isEditPage
-            ? [
-                { order: "PENDIENTE", label: "Pendiente" },
-                { order: "PAGADO", label: "Pagado" },
-                { order: "CANCELADO", label: "Cancelado" },
-              ]
-            : [{ order: "PENDIENTE", label: "Pendiente" }]
-          ).find((opt) => opt.order === estado) || null,
-  },
-];
-
-export const validateForm = (form) => {
-  let errors = {};
-
-  if (form.clienteID <= 0) {
-    errors.clienteID = "Debe seleccionar un cliente";
-  }
-
-  if (!form.fecha) {
-    errors.fecha = "Debe ingresar una fecha de inicio";
-  }
-
-  return errors;
-};

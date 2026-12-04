@@ -2,7 +2,7 @@ import { useState } from "react";
 import { useGetUsuariosQuery } from "../../api/usuariosApi";
 import Collection from "../../components/collection/Collection";
 import {
-  initialFilter,
+  getInitialFilter,
   buildRow,
   filtroRapido,
   headers,
@@ -11,14 +11,14 @@ import {
 } from "../../utils/usuarioUtil";
 
 function UsuarioCollection() {
-  const [filtros, setFiltros] = useState(initialFilter);
+  const [filtros, setFiltros] = useState(getInitialFilter);
 
   return (
     <Collection
       title="Usuarios"
       filtros={filtros}
       setFiltros={setFiltros}
-      initialFilter={initialFilter}
+      initialFilter={getInitialFilter()}
       fetchQuery={useGetUsuariosQuery}
       headers={headers}
       buildRow={buildRow}

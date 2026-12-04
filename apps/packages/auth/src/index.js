@@ -13,7 +13,8 @@ export function clearSession(storage = localStorage) {
 export function hasValidSession(storage = localStorage, now = Date.now() / 1000) {
   const token = getToken(storage);
   try {
-    if (!token || jwtDecode(token).exp < now) {
+    const claims = token ? jwtDecode(token) : null;
+    if (!claims || !Number.isFinite(claims.exp) || claims.exp <= now) {
       clearSession(storage);
       return false;
     }
@@ -21,6 +22,22 @@ export function hasValidSession(storage = localStorage, now = Date.now() / 1000)
   } catch {
     clearSession(storage);
     return false;
+  }
+}
+
+// Navigation hints only; authorization is enforced by the API.
+export function getEmployeeSession(storage = localStorage, now = Date.now() / 1000) {
+  try {
+    const claims = jwtDecode(getToken(storage));
+    const id = Number(claims.sub);
+    const branchId = Number(claims.branch_id);
+    if (claims.actor_type !== "employee" || !Number.isFinite(claims.exp) ||
+        claims.exp <= now || !Number.isSafeInteger(id) || id <= 0 ||
+        !Number.isSafeInteger(branchId) || branchId <= 0 ||
+        !["administrador", "gerente"].includes(claims.role)) return null;
+    return { id, branchId, role: claims.role, isAdministrator: claims.role === "administrador" };
+  } catch {
+    return null;
   }
 }
 

@@ -25,6 +25,11 @@ namespace API
             services.AddScoped<Business.Services.Usuarios.BranchAccess>();
             services.AddScoped<CommerceOperations>();
             services.AddScoped<DocumentPricingService>();
+            services.AddScoped<Data.Queries.CategoriaMantenimientoQueries>();
+            services.AddScoped<Data.Queries.ReporteQueries>();
+            services.AddScoped<Data.Queries.TiendaQueries>();
+            services.AddScoped<Data.Repositories.Implementations.PedidoRepository>();
+            services.AddScoped<Business.Services.Pedidos.PedidoService>();
             services.AddScoped<Business.Interfaces.Carritos.ICarritoService, Business.Services.Carritos.CarritoService>();
             services.AddScoped<Business.Interfaces.Cotizaciones.ICotizacionService, Business.Services.Cotizaciones.CotizacionService>();
             services.AddScoped<Data.Repositories.Interfaces.Carritos.ICarritoRepository, Data.Repositories.Implementations.Carritos.CarritoRepository>();

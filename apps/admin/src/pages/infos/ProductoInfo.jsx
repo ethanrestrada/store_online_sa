@@ -1,3 +1,5 @@
+import QueryError from "../../components/QueryError";
+import { getEmployeeSession } from "@store/auth";
 import { useParams } from "react-router-dom";
 import { useGetProductoByIdQuery } from "../../api/productosApi";
 import { formatearPrecio } from "../../utils/productUtil";
@@ -9,18 +11,19 @@ import Loader from "../../components/Loader";
 import ObjectInfo from "../../components/collection/ObjectInfo";
 
 function ProductoInfo() {
-  const user = JSON.parse(localStorage.getItem("user"));
-  const sucursalID = user?.sucursal.sucursalID;
+  const sucursalID = getEmployeeSession()?.branchId;
 
   const { id } = useParams();
-  const { data: producto, isLoading } = useGetProductoByIdQuery(id);
-  const { data: inventario = {}, isLoading: isLoadingInventario } =
-    useGetInventarioProductoSucursalQuery({ productoID: id, sucursalID });
-  const { data: inventarios = [], isLoading: isLoadingInventarios } =
-    useGetInventarioProductoQuery(id);
-
-  if (isLoading || isLoadingInventario || isLoadingInventarios)
-    return <Loader />;
+  const productQuery = useGetProductoByIdQuery(id, { refetchOnMountOrArgChange: true });
+  const inventoryQuery = useGetInventarioProductoSucursalQuery({ productoID: id, sucursalID }, { skip: !sucursalID });
+  const inventoriesQuery = useGetInventarioProductoQuery(id);
+  if (productQuery.isFetching || inventoryQuery.isFetching || inventoriesQuery.isFetching) return <Loader />;
+  if (productQuery.isError || !productQuery.currentData) return <QueryError error={productQuery.error} retry={productQuery.refetch} />;
+  if (inventoryQuery.isError || inventoriesQuery.isError || !sucursalID) return <QueryError message="No se pudo consultar el inventario de la sucursal."
+    error={inventoryQuery.error || inventoriesQuery.error} retry={sucursalID ? () => { inventoryQuery.refetch(); inventoriesQuery.refetch(); } : undefined} />;
+  const producto = productQuery.currentData;
+  const inventario = inventoryQuery.currentData;
+  const inventarios = inventoriesQuery.currentData ?? [];
 
   const mainFields = [
     [
@@ -32,10 +35,10 @@ function ProductoInfo() {
     ],
     [{ label: "Descripción", value: producto.descripcion }],
     [
-      { label: "Marca", value: producto.marca.nombre },
-      { label: "Categoría", value: producto.categoria.nombre },
+      { label: "Marca", value: producto.marca?.nombre ?? "Sin marca" },
+      { label: "Categoría", value: producto.categoria?.nombre ?? "Sin categoría" },
     ],
-    [{ label: "Inventario", value: `${inventario.stock} unidad(es)` }],
+    [{ label: "Inventario", value: `${inventario?.stock ?? 0} unidad(es)` }],
   ];
 
   return (

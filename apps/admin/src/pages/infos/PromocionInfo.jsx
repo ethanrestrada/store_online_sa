@@ -1,3 +1,4 @@
+import QueryError from "../../components/QueryError";
 import { useParams } from "react-router-dom";
 import {
   useGetProductosPromocionQuery,
@@ -11,20 +12,18 @@ import { formatearPrecio } from "../../utils/promocionUtil";
 function PromocionInfo() {
   const { id } = useParams();
 
-  const { data: productos = [], isLoading: isLoadingProductos } =
-    useGetProductosPromocionQuery(id, {
-      skip: !id,
-    });
-  const { data: promocion = {}, isLoading } = useGetPromocionByIdQuery(id, {
-    skip: !id,
-  });
-
-  if (isLoading || isLoadingProductos) return <Loader />;
+  const productsQuery = useGetProductosPromocionQuery(id, { skip: !id });
+  const promotionQuery = useGetPromocionByIdQuery(id, { skip: !id, refetchOnMountOrArgChange: true });
+  if (productsQuery.isFetching || promotionQuery.isFetching) return <Loader />;
+  if (productsQuery.isError || promotionQuery.isError || !promotionQuery.currentData)
+    return <QueryError error={promotionQuery.error || productsQuery.error} retry={id ? () => { promotionQuery.refetch(); productsQuery.refetch(); } : undefined} />;
+  const promocion = promotionQuery.currentData;
+  const productos = productsQuery.currentData ?? [];
 
   let valorPromocion =
     promocion.tipoDescuento === "PORCENTAJE"
       ? `Descuento del ${promocion.valorDescuento}%.`
-      : `Nuevo precio de: ${formatearPrecio(promocion.valorDescuento)}`;
+      : `Descuento de: ${formatearPrecio(promocion.valorDescuento)}`;
 
   const mainFields = [
     [
@@ -50,7 +49,7 @@ function PromocionInfo() {
       title={promocion.nombre}
       fields={mainFields}
       imagen="https://nwsuezrjwffiuaftiwhj.supabase.co/storage/v1/object/public/iamges/defaults/promocion_default.jpg"
-      headers={["#", "Sucursal", "Inventario"]}
+      headers={["#", "Producto"]}
       data={productos
         // .filter((inv) => inv.sucursalID != sucursalID)
         .map((p) => ({

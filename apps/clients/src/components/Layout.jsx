@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from "react";
 import { Outlet } from "react-router-dom";
 import Header from "./header/Header";
 import "./Layout.css";
+import GuestCartBanner from "./GuestCartBanner";
 
 function Layout() {
   const headerRef = useRef(null);
@@ -16,10 +17,13 @@ function Layout() {
     };
 
     headerSize();
+    const observer = typeof ResizeObserver !== "undefined" ? new ResizeObserver(headerSize) : null;
+    if (headerRef.current) observer?.observe(headerRef.current);
     window.addEventListener("resize", headerSize);
 
     return () => {
       window.removeEventListener("resize", headerSize);
+      observer?.disconnect();
     };
   }, []);
 
@@ -32,6 +36,7 @@ function Layout() {
           paddingTop: `${headerHeight + 20}px`,
         }}
       >
+        <GuestCartBanner />
         <Outlet />
       </div>
     </div>

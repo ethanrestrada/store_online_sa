@@ -1,6 +1,7 @@
 ﻿using Common.Utils;
 using Common.DTOs;
 using Business.Services.Usuarios;
+using Business.Services.Productos;
 using Business.Utils;
 using Data.Repositories.Interfaces;
 using Entities.Productos;
@@ -24,8 +25,13 @@ public sealed class CommerceOperations(ICommerceSession store, BranchAccess acce
         access.RequireEither(transfer.SucursalOrigenID, transfer.SucursalDestinoID);
         return transfer;
     }
-    public Task CreateSaleAsync(VentaPostDTO dto) => store.ExecuteAsync(async () =>
+    public Task CreateSaleAsync(VentaPostDTO dto) => CreateSaleDocumentAsync(dto);
+
+    public async Task<Venta> CreateSaleDocumentAsync(VentaPostDTO dto)
     {
+        Venta? result = null;
+        await store.ExecuteAsync(async () =>
+        {
         ArgumentNullException.ThrowIfNull(dto);
         access.Require(dto.SucursalID);
         
@@ -62,6 +68,45 @@ public sealed class CommerceOperations(ICommerceSession store, BranchAccess acce
         
         sale.Serie = $"VTA-{sale.Fecha.Year}-{sale.VentaID:D6}";
         Log(sale, "Registro de Venta");
+        result = sale;
+        });
+        return result!;
+    }
+
+    public Task UpdateSaleAsync(int id, VentaPutDTO request) => store.ExecuteAsync(async () =>
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var sale = await ReadSaleAsync(id);
+        var target = State(request.Estado, "PENDIENTE", "PAGADO", "CANCELADO");
+        if (request.Detalles is not null)
+        {
+            var lines = DocumentPricingService.Validar(request.Detalles);
+            if (sale.Estado != "PENDIENTE")
+            {
+                // Replaying an already completed payment must not edit or move stock a second time.
+                var active = sale.Detalles.Where(d => d.Activo).ToArray();
+                if (sale.Estado == target && active.Length == lines.Length &&
+                    lines.All(l => active.Any(d => d.ProductoID == l.ProductoID && d.Cantidad == l.Cantidad))) return;
+                throw new Common.Shared.ConflictException("Solo se pueden editar detalles de ventas pendientes.");
+            }
+            await RequireActiveBranch(sale.SucursalID);
+            foreach (var detail in sale.Detalles) detail.Activo = false;
+            foreach (var line in lines)
+            {
+                var detail = sale.Detalles.SingleOrDefault(d => d.ProductoID == line.ProductoID);
+                if (detail is null)
+                {
+                    detail = new DetalleVenta { ProductoID = line.ProductoID };
+                    sale.Detalles.Add(detail);
+                }
+                detail.Cantidad = line.Cantidad;
+                detail.Activo = true;
+            }
+            await RepriceAsync(sale);
+            Log(sale, "Actualización de detalles de Venta");
+        }
+        // CommerceSession joins nested operations to the same transaction and retries them together.
+        await ChangeSaleStateAsync(id, target);
     });
 
     public Task ChangeSaleStateAsync(int id, string state) => store.ExecuteAsync(async () =>

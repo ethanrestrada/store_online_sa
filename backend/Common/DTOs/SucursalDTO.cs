@@ -11,6 +11,7 @@
 
     public class SucursalListadoDTO
     {
+        public bool Activo { get; set; }
         public int SucursalID { get; set; }
         public string Nombre { get; set; } = string.Empty;
         public string ImagenUrl { get; set; } = string.Empty;

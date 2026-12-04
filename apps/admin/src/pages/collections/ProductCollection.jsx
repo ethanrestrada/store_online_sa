@@ -1,4 +1,5 @@
-import { useEffect, useState } from "react";
+import QueryError from "../../components/QueryError";
+import { useState } from "react";
 import { useGetProductosQuery } from "../../api/productosApi";
 import { useGetMarcasProductoQuery } from "../../api/marcasApi";
 import { useGetCategoriasQuery } from "../../api/categoriasApi";
@@ -13,30 +14,16 @@ import {
 
 function ProductoCollection() {
   const [filtros, setFiltros] = useState(initialFilter);
-  const [categoria, setCategoria] = useState("");
-
-  const { data: categorias = [] } = useGetCategoriasQuery({
-    refetchOnMountOrArgChange: true,
-  });
-  const { data: marcas = [] } = useGetMarcasProductoQuery(
-    {
-      categorias: categoria ? [categoria] : null,
-    },
-    { refetchOnMountOrArgChange: true }
-  );
-
-  useEffect(() => {
-    if (filtros.categoria) {
-      setCategoria(
-        categorias.find((c) => c.categoriaProductoID == filtros.categoria)
-          .nombre || ""
-      );
-    } else {
-      setCategoria("");
-    }
-  }, [filtros.categoria, categorias, categoria]);
+  const categoriesQuery = useGetCategoriasQuery(undefined, { refetchOnMountOrArgChange: true });
+  const categorias = categoriesQuery.currentData ?? [];
+  const categoria = categorias.find(item => item.categoriaProductoID == filtros.categoria)?.nombre ?? "";
+  const brandsQuery = useGetMarcasProductoQuery({ categorias: categoria ? [categoria] : null }, { refetchOnMountOrArgChange: true });
+  const marcas = brandsQuery.currentData ?? [];
 
   return (
+    <>
+    {categoriesQuery.isError && <QueryError message="No se pudieron cargar las categorías." retry={categoriesQuery.refetch} />}
+    {brandsQuery.isError && <QueryError message="No se pudieron cargar las marcas." retry={brandsQuery.refetch} />}
     <Collection
       title="Productos"
       filtros={filtros}
@@ -71,6 +58,7 @@ function ProductoCollection() {
         },
       ]}
     />
+    </>
   );
 }
 

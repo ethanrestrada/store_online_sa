@@ -29,6 +29,16 @@ namespace API.Controllers.Productos
         }
 
         [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
+        [HttpGet("administracion")]
+        public async Task<IActionResult> Administracion([FromServices] Data.Queries.CategoriaMantenimientoQueries queries,
+            string filtro = "activo", int pageNumber = 1, int pageSize = 10, string? busqueda = null) =>
+            Ok(await queries.Listar(filtro, pageNumber, pageSize, busqueda));
+
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
+        [HttpGet("administracion/{id:int}")]
+        public async Task<IActionResult> ConsultarAdministracion(int id, [FromServices] Data.Queries.CategoriaMantenimientoQueries queries) => Ok(await queries.Obtener(id));
+
+        [Authorize(Policy = API.Security.SecurityPolicies.CatalogManager)]
         [HttpPut("{id}")]
         public async Task<IActionResult> Actualizar(int id, [FromBody] string nuevoNombre)
         {

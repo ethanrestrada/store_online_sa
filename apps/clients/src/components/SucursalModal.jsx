@@ -3,17 +3,18 @@ import { useGetSucursalBusquedaQuery } from "../api/sucursalesApi";
 import SelectMenu from "./form/SelectMenu";
 import Modal from "./Modal";
 import "./SucursalModal.css";
-import { useDispatch, useSelector } from "react-redux";
+import { useDispatch } from "react-redux";
 import { setSucursal } from "../app/sucursalSlice";
-import { addToCart } from "../app/cartSlice";
+import useCart from "../hooks/useCart";
 
 function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
   const dispatch = useDispatch();
-  const cart = useSelector((state) => state.cart);
+  const { cart, add, busy } = useCart();
 
   const { data: sucursales = [] } = useGetSucursalBusquedaQuery("");
 
   const [seleccion, setSeleccion] = useState({});
+  const [error, setError] = useState("");
 
   const handleClose = () => setShow(false);
 
@@ -22,7 +23,9 @@ function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
     setSeleccion(item);
   };
 
-  const handleGuardar = () => {
+  const handleGuardar = async () => {
+    if (busy) return;
+    setError("");
     if (!seleccion.sucursalID) return;
 
     dispatch(setSucursal(seleccion));
@@ -33,8 +36,8 @@ function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
       return;
     }
 
-    dispatch(
-      addToCart({
+    try {
+      await add({
         productoID: producto.productoID,
         nombre: producto.nombre,
         marca: producto.marca.nombre,
@@ -47,8 +50,11 @@ function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
           : producto.precioUnitario,
         precioOriginal: producto.precioUnitario,
         promocionID: producto.promocion ? producto.promocion.promocionID : null,
-      })
-    );
+      });
+    } catch (err) {
+      setError(err.data?.mensaje || err.message || "No se pudo guardar el carrito.");
+      return;
+    }
     setIsAdded(true);
     setShow(false);
   };
@@ -56,6 +62,7 @@ function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
   return (
     <Modal title="Sucursal de compra" onClose={handleClose}>
       <div className="sucursal-modal-content">
+        {error && <p role="alert">{error}</p>}
         <span>Seleccione una sucursal antes de agregar al carrito</span>
         <SelectMenu
           options={sucursales.map((s) => ({
@@ -67,6 +74,7 @@ function SucursalModal({ setShow, producto, setMensajeCarrito, setIsAdded }) {
         <button
           type="button"
           onClick={handleGuardar}
+          disabled={busy}
           className="btn-guardar-sucursal"
         >
           Guardar sucursal

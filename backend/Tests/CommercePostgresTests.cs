@@ -15,7 +15,7 @@ using Xunit;
 
 namespace StoreOnline.Tests;
 
-public sealed class CommercePostgresTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
+public sealed partial class CommercePostgresTests(PostgresFixture postgres) : IClassFixture<PostgresFixture>
 {
     private static readonly string Hash = PasswordHasher.HashPassword(SecurityApiFactory.Password);
     private async Task<string> Seed()
@@ -380,9 +380,14 @@ public sealed class CommercePostgresTests(PostgresFixture postgres) : IClassFixt
         { SucursalOrigenID = 1, SucursalDestinoID = 2, UsuarioID = 999, Detalles = [new() { ProductoID = 1, Cantidad = 2 }] })).StatusCode);
         int id; await using (var db = postgres.Context(connection))
         { var t = await db.Traslados.SingleAsync(); id = t.TrasladoID; Assert.Equal(2, t.UsuarioID); }
+        var details = await source.GetFromJsonAsync<JsonElement>($"/api/DetallesTraslado/{id}");
+        Assert.Equal(1, details[0].GetProperty("productoID").GetInt32());
+        Assert.Equal("Product 1", details[0].GetProperty("nombreProducto").GetString());
+        Assert.Equal(2, details[0].GetProperty("cantidad").GetInt32());
         Assert.Equal(HttpStatusCode.Forbidden, (await outsider.GetAsync($"/api/Traslados/{id}")).StatusCode);
         Assert.Equal(HttpStatusCode.Forbidden, (await destination.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ENVIADO")).StatusCode);
-        Assert.Equal(HttpStatusCode.OK, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ENVIADO")).StatusCode);
+        Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
         Assert.Equal(HttpStatusCode.OK, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ENVIADO")).StatusCode);
         Assert.Equal(8, await Stock(connection)); Assert.Equal(0, await Stock(connection, 2));
         Assert.Equal(HttpStatusCode.Forbidden, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "RECIBIDO")).StatusCode);
@@ -391,6 +396,58 @@ public sealed class CommercePostgresTests(PostgresFixture postgres) : IClassFixt
         Assert.Equal(HttpStatusCode.OK, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", receipt)).StatusCode);
         Assert.Equal(8, await Stock(connection)); Assert.Equal(2, await Stock(connection, 2)); Assert.Equal(7, await Stock(connection, 3));
         Assert.Equal(HttpStatusCode.BadRequest, (await source.PatchAsJsonAsync($"/api/Traslados/{id}/estado", "ANULADO")).StatusCode);
+    }
+
+    [PostgresFact]
+    public async Task Transfer_cancellation_restores_sent_stock_once_and_is_restricted_to_source_or_admin()
+    {
+        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
+        using var source = await Login(factory); using var destination = await Login(factory, 3);
+        using var admin = await Login(factory, 1);
+        foreach (var send in new[] { false, true })
+        foreach (var actor in new[] { source, admin })
+        {
+            Assert.Equal(HttpStatusCode.OK, (await source.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
+            { SucursalOrigenID = 1, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 2 }] })).StatusCode);
+            int id;
+            await using (var db = postgres.Context(connection)) id = await db.Traslados.MaxAsync(t => t.TrasladoID);
+            if (send) Assert.Equal(HttpStatusCode.OK, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
+            Assert.Equal(send ? 8 : 10, await Stock(connection));
+            Assert.Equal(HttpStatusCode.Forbidden, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" })).StatusCode);
+            for (var repeat = 0; repeat < 2; repeat++)
+                Assert.Equal(HttpStatusCode.OK, (await actor.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" })).StatusCode);
+            Assert.Equal(10, await Stock(connection)); Assert.Equal(0, await Stock(connection, 2));
+            Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
+            Assert.Equal(HttpStatusCode.BadRequest, (await destination.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
+        }
+        var canceled = await source.GetFromJsonAsync<JsonElement>("/api/Traslados?sucursalIDSolicitante=1&filtro=anulado");
+        Assert.Equal(4, canceled.GetProperty("totalCount").GetInt32());
+    }
+
+    [PostgresFact]
+    public async Task Transfer_admin_can_manage_other_branches_and_failed_send_preserves_stock_and_state()
+    {
+        var connection = await Seed(); using var factory = new CommerceApiFactory(connection);
+        using var admin = await Login(factory, 1);
+        using var source = await Login(factory, 4); using var destination = await Login(factory, 3);
+        Assert.Equal(HttpStatusCode.Forbidden, (await destination.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
+        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 3 }] })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
+        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 8 }] })).StatusCode);
+        int id;
+        await using (var db = postgres.Context(connection)) id = await db.Traslados.Select(t => t.TrasladoID).SingleAsync();
+        Assert.Equal(HttpStatusCode.BadRequest, (await source.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
+        Assert.Equal(7, await Stock(connection, 3)); Assert.Equal(0, await Stock(connection, 2));
+        var transfer = await admin.GetFromJsonAsync<JsonElement>($"/api/Traslados/{id}");
+        Assert.Equal("SOLICITADO", transfer.GetProperty("estado").GetString());
+        Assert.Equal(JsonValueKind.Null, transfer.GetProperty("fechaEnvio").ValueKind);
+        await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ANULADO" });
+        Assert.Equal(HttpStatusCode.OK, (await admin.PostAsJsonAsync("/api/Traslados", new TrasladoDTO
+        { SucursalOrigenID = 3, SucursalDestinoID = 2, Detalles = [new() { ProductoID = 1, Cantidad = 3 }] })).StatusCode);
+        await using (var db = postgres.Context(connection)) id = await db.Traslados.MaxAsync(t => t.TrasladoID);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "ENVIADO" })).StatusCode);
+        Assert.Equal(HttpStatusCode.OK, (await admin.PutAsJsonAsync($"/api/Traslados/{id}", new { estado = "RECIBIDO" })).StatusCode);
+        Assert.Equal(4, await Stock(connection, 3)); Assert.Equal(3, await Stock(connection, 2));
     }
 
     [PostgresFact]
@@ -417,11 +474,30 @@ public sealed class CommercePostgresTests(PostgresFixture postgres) : IClassFixt
             ["ConnectionStrings:DefaultConnection"] = connection,
             ["Backup:PgDumpPath"] = PostgresFixture.Tool("pg_dump")
         }).Build();
-        await new BackupService(new Data.Backups.PostgresBackupExporter(config), storage, true).GenerarBackupAsync();
+        await new BackupService(new Data.Backups.PostgresBackupExporter(config), storage, true, new BackupExecutionLock()).GenerarBackupAsync();
         Assert.True(storage.Inspected); Assert.False(File.Exists(storage.Path));
+        var exporter = new Data.Backups.PostgresBackupExporter(config);
+        string? failedPath = null;
+        await Assert.ThrowsAsync<IOException>(() => exporter.ExportAsync((path, _) =>
+        {
+            failedPath = path;
+            throw new IOException("simulated storage failure");
+        }));
+        Assert.NotNull(failedPath);
+        Assert.False(Directory.Exists(Path.GetDirectoryName(failedPath)));
+        using var cancelledUpload = new CancellationTokenSource();
+        string? cancelledPath = null;
+        await Assert.ThrowsAnyAsync<OperationCanceledException>(() => exporter.ExportAsync(async (path, token) =>
+        {
+            cancelledPath = path;
+            cancelledUpload.Cancel();
+            await Task.Delay(Timeout.InfiniteTimeSpan, token);
+        }, cancelledUpload.Token));
+        Assert.NotNull(cancelledPath);
+        Assert.False(Directory.Exists(Path.GetDirectoryName(cancelledPath)));
         var invalid = new ConfigurationBuilder().AddInMemoryCollection(new Dictionary<string, string?>
         { ["ConnectionStrings:DefaultConnection"] = connection, ["Backup:PgDumpPath"] = "missing_pg_dump_executable" }).Build();
-        await Assert.ThrowsAsync<InvalidOperationException>(() => new BackupService(new Data.Backups.PostgresBackupExporter(invalid), storage, true).GenerarBackupAsync());
+        await Assert.ThrowsAsync<InvalidOperationException>(() => new BackupService(new Data.Backups.PostgresBackupExporter(invalid), storage, true, new BackupExecutionLock()).GenerarBackupAsync());
     }
     [PostgresFact]
     public async Task Catalogue_reactivation_duplicates_and_pagination_behave_consistently()

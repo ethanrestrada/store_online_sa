@@ -1,6 +1,6 @@
 export const headers = [
   "#",
-  "Sucursal Origen",
+  "Traslado / origen",
   "Sucursal Destino",
   "Fecha",
   "Estado",
@@ -8,28 +8,27 @@ export const headers = [
 ];
 export const formTableHeader = ["#", "Producto", "Cantidad"];
 
-const user = JSON.parse(localStorage.getItem("user"));
-const sucursalID = user?.sucursal.sucursalID;
+import { getEmployeeSession } from "@store/auth";
 
-export const initialForm = {
+export const getInitialForm = () => ({
   fechaSolicitud: new Date().toISOString().split("T")[0],
   sucursalDestinoID: 0,
-  sucursalOrigenID: sucursalID,
-  estado: "PENDIENTE",
+  sucursalOrigenID: getEmployeeSession()?.branchId,
+  estado: "SOLICITADO",
   usuarioID: 0,
   serie: "",
   detalles: [],
   fechaEnvio: null,
-};
+});
 
-export const initialFilter = {
+export const getInitialFilter = () => ({
   pageNumber: 1,
   pageSize: 10,
   orderBy: "nombre asc",
   busqueda: null,
-  filtro: "activo",
-  sucursalID,
-};
+  filtro: "todos",
+  sucursalID: getEmployeeSession()?.branchId,
+});
 
 export function buildRow(traslado) {
   const fecha = new Date(traslado.fechaSolicitud);
@@ -45,37 +44,6 @@ export function buildRow(traslado) {
     estado: traslado.estado,
   };
 }
-
-export const getSelectEstado = (
-  estado = "SOLICITADO",
-  isEditPage,
-  esSolicitante = true
-) => {
-  const opcionesSolicitante = [
-    { order: "SOLICITADO", label: "Solicitado" },
-    { order: "RECIBIDO", label: "Recibido" },
-  ];
-
-  const opcionesEnviador = [{ order: "ENVIADO", label: "Enviado" }];
-
-  const opciones = esSolicitante ? opcionesSolicitante : opcionesEnviador;
-
-  const opcionesDisponibles = isEditPage
-    ? opciones
-    : opciones.filter((o) => o.order === estado);
-
-  return [
-    {
-      label: "Estado",
-      name: "estado",
-      options: opcionesDisponibles,
-      initialValue:
-        estado && opciones.find((opt) => opt.order === estado)
-          ? opciones.find((opt) => opt.order === estado)
-          : opciones[0],
-    },
-  ];
-};
 
 export const filtroRapido = [
   // {
@@ -94,12 +62,13 @@ export const filtroRapido = [
     label: "Recibidos",
     order: "recibido",
   },
+  { label: "Anulados", order: "anulado" },
   {
-    label: "Solicitados por mí",
+    label: "Con origen en mi sucursal",
     order: "solicitados",
   },
   {
-    label: "Solicitados a mí",
+    label: "Con destino en mi sucursal",
     order: "recibidos",
   },
   {
@@ -126,17 +95,3 @@ export const ordenarPor = [
     order: "nombre desc",
   },
 ];
-
-export const validateForm = (form) => {
-  let errors = {};
-
-  if (form.sucursalDestinoID <= 0) {
-    errors.sucursalDestinoID = "Debe seleccionar una sucursal de destino*";
-  }
-
-  // if (!form.fecha) {
-  //   errors.fecha = "Debe ingresar una fecha de inicio";
-  // }
-
-  return errors;
-};

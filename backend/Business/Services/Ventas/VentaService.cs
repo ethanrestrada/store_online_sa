@@ -32,7 +32,7 @@ namespace Business.Services.Ventas
         public async Task ActualizarAsync(int id, VentaPutDTO ventaDto)
         {
             ArgumentNullException.ThrowIfNull(ventaDto);
-            await _operations.ChangeSaleStateAsync(id, ventaDto.Estado);
+            await _operations.UpdateSaleAsync(id, ventaDto);
         }
 
         public async Task CambiarEstadoAsync(int id, string estado)
@@ -51,13 +51,29 @@ namespace Business.Services.Ventas
             var venta = await _operations.ReadSaleAsync(id);
             return new VentaGetDTO
             {
+                VentaID = venta.VentaID,
+                SucursalID = venta.SucursalID,
+                Total = venta.Total,
+                Detalles = venta.Detalles.Where(d => d.Activo).OrderBy(d => d.DetalleVentaID)
+                    .Select(DescribirDetalle).ToList(),
                 Serie = venta.Serie,
                 Fecha = venta.Fecha,
                 Estado = venta.Estado,
-                Cliente = new ClienteListadoDTO { ClienteID = venta.ClienteID, Nombre = venta.Cliente.Nombre },
+                Cliente = new ClienteListadoDTO { ClienteID = venta.ClienteID, Nombre = venta.Cliente.Nombre, Activo = venta.Cliente.Activo },
                 Usuario = venta.Usuario is null ? null : new VentaUsuarioDTO { UsuarioID = venta.Usuario.UsuarioID, Nombre = venta.Usuario.Nombre }
             };
         }
+
+        internal static DetalleVentaPaginadoDTO DescribirDetalle(DetalleVenta d) => new()
+        {
+            DetalleVentaID = d.DetalleVentaID, Cantidad = d.Cantidad,
+            PrecioUnitario = d.PrecioUnitario, PrecioOriginal = d.PrecioOriginal, Subtotal = d.Subtotal,
+            Producto = new VentaProductoDTO { ProductoID = d.ProductoID, Nombre = d.Producto.Nombre },
+            Promocion = d.PromocionID.HasValue ? new VentaPromocionDTO {
+                PromocionID = d.PromocionID.Value, PrecioFinal = d.PrecioUnitario,
+                TipoDescuento = "FIJO", ValorDescuento = Math.Max(0m, d.PrecioOriginal - d.PrecioUnitario)
+            } : null
+        };
 
         public async Task<IEnumerable<Venta>> ObtenerParaCliente(int clienteId)
         {

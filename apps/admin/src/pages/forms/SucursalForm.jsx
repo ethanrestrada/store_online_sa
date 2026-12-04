@@ -1,92 +1,30 @@
-import {
-  initialForm,
-  validateForm,
-  formTableHeader,
-  fields,
-} from "../../utils/sucursalUtil";
-import { useParams } from "react-router-dom";
 import { useMemo, useState } from "react";
-import { useGetInventarioSucursalQuery } from "../../api/inventariosApi";
+import { useNavigate, useParams } from "react-router-dom";
 import { useGetSucursalByIdQuery } from "../../api/sucursalesApi";
+import { useSaveBranchMutation } from "../../api/mantenimientoApi";
 import ObjectForm from "../../components/collection/ObjectForm";
-import IconModal from "../../components/IconModal";
-import SuccessMessage from "../../components/SuccessMessage";
-import Loader from "../../components/Loader";
-import { useGetProductoSucursalQuery } from "../../api/productosApi";
+import { fields, initialForm, validateForm } from "../../utils/sucursalUtil";
 
-function SucursalForm() {
+export default function SucursalForm({ readOnly = false }) {
   const { id } = useParams();
-
-  const [showModal, setShowModal] = useState(false);
-  const [modalMessage] = useState("");
-  const [isSuccess, setIsSuccess] = useState(false);
-  const isEditPage = Boolean(id && location.pathname.includes("/edit"));
-
-  const { data: productos = [] } = useGetProductoSucursalQuery({
-    sucursalId: id ?? null,
-  });
-  const { data: inventarios = [], isLoading: isLoadingInventario } =
-    useGetInventarioSucursalQuery(id, { skip: !id });
-
-  const { data: sucursalEdit = {}, isLoading } = useGetSucursalByIdQuery(id, {
-    skip: !id,
-  });
-
-  const initialValues = useMemo(() => {
-    if (!sucursalEdit || !inventarios || isLoading || isLoadingInventario)
-      return initialForm;
-
-    return {
-      ...initialForm,
-      nombre: sucursalEdit.nombre || "",
-      direccion: sucursalEdit.direccion || "",
-      telefono: sucursalEdit.telefono || "",
-      email: sucursalEdit.email || "",
-      imagenUrl: null,
-      imagePreview: sucursalEdit.imagenUrl || null,
-      detalles: inventarios.map((i) => ({
-        id: i.inventarioID,
-        nombre: i.productoNombre,
-        elementoID: i.productoID,
-        valor: i.stock,
-      })),
-    };
-  }, [sucursalEdit, inventarios, isLoading, isLoadingInventario]);
-
-  if (isLoading || isLoadingInventario || !sucursalEdit) {
-    return <Loader />;
-  }
-
-  return (
-    <>
-      <ObjectForm
-        title="Sucursal"
-        fields={fields}
-        initialForm={initialValues}
-        validateForm={validateForm}
-        isEditPage={isEditPage}
-        // onSubmit={onSubmit}
-        tableConfig={{
-          headers: formTableHeader,
-          options: productos.map((p) => ({
-            elementoID: p.productoID,
-            nombre: p.nombre,
-          })),
-        }}
-        imageConfig={true}
-      />
-
-      {showModal && (
-        <IconModal
-          title="Error al guardar"
-          variant="error"
-          onClose={() => setShowModal(false)}
-          message={modalMessage}
-        />
-      )}
-      {isSuccess && <SuccessMessage onClose={() => setIsSuccess(false)} />}
-    </>
-  );
+  const navigate = useNavigate();
+  const query = useGetSucursalByIdQuery(id, { skip: !id, refetchOnMountOrArgChange: true });
+  const [save, status] = useSaveBranchMutation();
+  const [error, setError] = useState("");
+  const form = useMemo(() => query.currentData ? { ...initialForm, ...query.currentData } : initialForm, [query.currentData]);
+  if (query.isLoading) return <p role="status">Cargando sucursal…</p>;
+  if (id && (query.isError || !query.currentData)) return <p role="alert">No se pudo consultar la sucursal. <button onClick={query.refetch}>Reintentar</button></p>;
+  const onSubmit = async value => {
+    if (readOnly) return;
+    setError("");
+    try {
+      await save({ id, nombre: value.nombre, direccion: value.direccion, telefono: value.telefono, email: value.email, imagenUrl: value.imagenUrl || "" }).unwrap();
+      navigate("/sucursales");
+    } catch (err) { setError(err.data?.mensaje || "No se pudo guardar la sucursal."); }
+  };
+  return <>
+    {error && <p role="alert">{error}</p>}
+    <ObjectForm title={readOnly ? "Consultar sucursal" : "Sucursal"} initialForm={form} validateForm={validateForm} onSubmit={onSubmit}
+      isEditPage={!!id} readOnly={readOnly} disabled={status.isLoading} fields={[...fields, { label: "URL de imagen (opcional)", name: "imagenUrl", type: "url" }]} />
+  </>;
 }
-
-export default SucursalForm;

@@ -39,7 +39,7 @@ function FilterTag({ name, handleClick }) {
 
 function CollectionFilter({ filtros, setFiltros }) {
   const handleRemoveMarca = (event) => {
-    const { id } = event.target;
+    const { id } = event.currentTarget;
 
     setFiltros((prev) => {
       const marcasActuales = prev.marcas ?? [];
@@ -80,6 +80,7 @@ function CollectionFilter({ filtros, setFiltros }) {
             }));
           }}
           options={options}
+          value={filtros.orderBy}
         />
       </div>
     </div>

@@ -3,7 +3,7 @@ import { faChevronDown } from "@fortawesome/free-solid-svg-icons";
 import "./SelectMenu.css";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
-function SelectMenu({ onChange, options }) {
+function SelectMenu({ onChange, options, value }) {
   const [isOpen, setIsOpen] = useState(false);
   const [selected, setSelected] = useState("Seleccione una opcion");
   const menuRef = useRef(null);
@@ -28,7 +28,7 @@ function SelectMenu({ onChange, options }) {
   return (
     <div ref={menuRef} className={`select-menu ${isOpen ? "active" : ""}`}>
       <div className="select-btn" onClick={() => setIsOpen(!isOpen)}>
-        <span className="sBtn-text">{selected}</span>
+        <span className="sBtn-text">{options.find(option => option.order === value)?.label || selected}</span>
         <FontAwesomeIcon
           icon={faChevronDown}
           className={`chevron-icon ${isOpen ? "rotate" : ""}`}

@@ -33,8 +33,9 @@ public sealed class CotizacionesController(ICotizacionService service) : Control
     [HttpGet]
     public async Task<ActionResult<PagedResult<CotizacionListadoDTO>>> ObtenerTodas(
         [FromQuery] int? clienteId = null, [FromQuery] int? sucursalId = null, [FromQuery] string? estado = null,
-        [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10) =>
-        Ok(await service.ObtenerTodasAsync(clienteId, sucursalId, estado, pageNumber, pageSize));
+        [FromQuery] int pageNumber = 1, [FromQuery] int pageSize = 10,
+        [FromQuery] DocumentoFiltrosDTO? filtros = null) =>
+        Ok(await service.ObtenerTodasAsync(clienteId, sucursalId, estado, pageNumber, pageSize, filtros));
 
     [HttpPut("{id:int}")]
     public async Task<ActionResult<CotizacionGetDTO>> Actualizar(int id, [FromBody] CotizacionPutDTO request) =>

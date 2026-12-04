@@ -1,3 +1,4 @@
+import QueryError from "../../components/QueryError";
 import { useParams } from "react-router-dom";
 import Loader from "../../components/Loader";
 import ObjectInfo from "../../components/collection/ObjectInfo";
@@ -7,11 +8,13 @@ import { formatearFecha } from "../../utils/logUtil";
 function ClienteInfo() {
   const { id } = useParams();
 
-  const { data: cliente = {}, isLoading } = useGetClienteByIdQuery(id, {
+  const { currentData: cliente, isFetching, isError, error, refetch } = useGetClienteByIdQuery(id, {
     skip: !id,
+    refetchOnMountOrArgChange: true,
   });
 
-  if (isLoading) return <Loader />;
+  if (isFetching) return <Loader />;
+  if (isError || !cliente) return <QueryError error={error} retry={id ? refetch : undefined} />;
 
   const mainFields = [
     [

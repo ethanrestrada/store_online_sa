@@ -1,3 +1,7 @@
+import { setupListeners } from "@reduxjs/toolkit/query";
+import { carritosApi } from "../api/carritosApi";
+import { cotizacionesApi } from "../api/cotizacionesApi";
+import { pedidosApi } from "../api/pedidosApi";
 import { configureStore } from "@reduxjs/toolkit";
 import { productosApi } from "../api/productosApi";
 import { categoriasApi, categoriasParaProductoApi } from "../api/categoriasApi";
@@ -7,10 +11,12 @@ import sucursalReducer from "./sucursalSlice";
 import { sucursalesApi } from "../api/sucursalesApi";
 import { loginApi } from "../api/loginApi";
 import { clientesApi } from "../api/clientesApi";
-import { ventasApi } from "../api/ventaApi";
 
 export const store = configureStore({
   reducer: {
+    [carritosApi.reducerPath]: carritosApi.reducer,
+    [cotizacionesApi.reducerPath]: cotizacionesApi.reducer,
+    [pedidosApi.reducerPath]: pedidosApi.reducer,
     cart: cartReducer,
     sucursal: sucursalReducer,
     [productosApi.reducerPath]: productosApi.reducer,
@@ -20,18 +26,19 @@ export const store = configureStore({
     [sucursalesApi.reducerPath]: sucursalesApi.reducer,
     [loginApi.reducerPath]: loginApi.reducer,
     [clientesApi.reducerPath]: clientesApi.reducer,
-    [ventasApi.reducerPath]: ventasApi.reducer,
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
+      carritosApi.middleware,
+      cotizacionesApi.middleware,
+      pedidosApi.middleware,
       productosApi.middleware,
       categoriasApi.middleware,
       categoriasParaProductoApi.middleware,
       marcasParaProductoApi.middleware,
       sucursalesApi.middleware,
       loginApi.middleware,
-      clientesApi.middleware,
-      ventasApi.middleware
+      clientesApi.middleware
     ),
 });
 
@@ -40,3 +47,5 @@ store.subscribe(() => {
   localStorage.setItem("cart", JSON.stringify(state.cart));
   localStorage.setItem("sucursal", JSON.stringify(state.sucursal));
 });
+
+setupListeners(store.dispatch);

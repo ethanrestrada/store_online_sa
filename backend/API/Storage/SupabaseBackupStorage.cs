@@ -20,8 +20,9 @@ public sealed class SupabaseBackupStorage(IConfiguration configuration) : IBacku
         var client = new Supabase.Client(url!, key!);
         
         await client.InitializeAsync();
+        cancellationToken.ThrowIfCancellationRequested();
         await client.Storage.From(bucket!).Upload(path, Path.GetFileName(path),
-            new Supabase.Storage.FileOptions { Upsert = false });
+            new Supabase.Storage.FileOptions { Upsert = false }, null, false, cancellationToken);
         
         cancellationToken.ThrowIfCancellationRequested();
     }

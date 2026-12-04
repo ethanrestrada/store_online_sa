@@ -10,6 +10,9 @@ import {
 } from "@fortawesome/free-solid-svg-icons";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { useNavigate } from "react-router-dom";
+import { getEmployeeSession } from "@store/auth";
+import { useToggleEntityMutation } from "../../api/mantenimientoApi";
+import { canMaintain } from "../../utils/maintenanceWorkflow";
 
 function Collection({
   title,
@@ -23,17 +26,34 @@ function Collection({
 }) {
   const [isReset, setIsReset] = useState(false);
   const navigate = useNavigate();
+  const [toggleEntity, toggleStatus] = useToggleEntityMutation();
+  const [actionMessage, setActionMessage] = useState("");
+  const [actionError, setActionError] = useState("");
+  const entity = location.pathname.split("/")[1];
+  const permitted = canMaintain(entity, getEmployeeSession());
 
   const {
-    data = {
+    currentData: data = {
       items: [],
       totalCount: 0,
       pageNumber: 1,
       pageSize: 10,
       totalPages: 1,
     },
-    isLoading,
+    isFetching,
+    isError,
+    refetch,
   } = fetchQuery(filtros, { refetchOnMountOrArgChange: true });
+
+  const toggle = async object => {
+    setActionMessage(""); setActionError("");
+    try {
+      await toggleEntity({ entity, id: object.id, active: !object.active }).unwrap();
+      try { await refetch().unwrap(); }
+      catch { setActionError("Estado guardado, pero no se pudo actualizar la lista. Reintente la consulta."); return; }
+      setActionMessage(object.active ? "Registro desactivado." : "Registro activado.");
+    } catch (err) { setActionError(err.data?.mensaje || "No se pudo cambiar el estado."); }
+  };
 
   useEffect(() => {
     if (isReset) setIsReset(false);
@@ -52,6 +72,8 @@ function Collection({
 
   return (
     <div className="collection">
+      {actionMessage && <p role="status">{actionMessage}</p>}
+      {(actionError || isError) && <p role="alert">{actionError || "No se pudo cargar la lista."} <button onClick={refetch}>Reintentar</button></p>}
       <div className="collection-header">
         <div className="collection-header-title">
           <h2>{title}</h2>
@@ -103,12 +125,14 @@ function Collection({
       </div>
 
       <div className="collection-content">
-        {isLoading ? (
+        {isError ? null : isFetching ? (
           <Loader />
         ) : (
           <CollectionTable
             headers={headers}
-            data={data.items.map(buildRow)}
+            data={data.items.map(item => { const row = buildRow(item); return { ...row, object: { ...row.object, active: item.activo } }; })}
+            onToggle={permitted && !isError ? toggle : undefined}
+            isBusy={toggleStatus.isLoading || isFetching}
             pageNumber={data.pageNumber}
             pageSize={data.pageSize}
           />
@@ -117,7 +141,7 @@ function Collection({
 
       <div className="collection-nav">
         <button
-          disabled={filtros.pageNumber === 1}
+          disabled={isFetching || isError || filtros.pageNumber <= 1}
           onClick={() =>
             setFiltros((prev) => ({ ...prev, pageNumber: prev.pageNumber - 1 }))
           }
@@ -136,7 +160,7 @@ function Collection({
         )}
 
         <button
-          disabled={filtros.pageNumber === data.totalPages}
+          disabled={isFetching || isError || filtros.pageNumber >= Math.max(1, data.totalPages)}
           onClick={() =>
             setFiltros((prev) => ({ ...prev, pageNumber: prev.pageNumber + 1 }))
           }

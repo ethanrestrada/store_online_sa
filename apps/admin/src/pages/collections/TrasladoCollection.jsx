@@ -1,5 +1,5 @@
 import {
-  initialFilter,
+  getInitialFilter,
   headers,
   buildRow,
   filtroRapido,
@@ -10,14 +10,14 @@ import Collection from "../../components/collection/Collection";
 import { useGetTrasladosQuery } from "../../api/trasladosApi";
 
 function TrasladoCollection() {
-  const [filtros, setFiltros] = useState(initialFilter);
+  const [filtros, setFiltros] = useState(getInitialFilter);
 
   return (
     <Collection
       title="Traslados"
       filtros={filtros}
       setFiltros={setFiltros}
-      initialFilter={initialFilter}
+      initialFilter={getInitialFilter()}
       fetchQuery={useGetTrasladosQuery}
       headers={headers}
       buildRow={buildRow}

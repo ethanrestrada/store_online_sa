@@ -22,6 +22,10 @@ public sealed class CarritosController(ICarritoService service) : ControllerBase
     public async Task<ActionResult<CarritoGetDTO>> GuardarProducto(int productoId, [FromBody] CarritoCantidadDTO request) =>
         Ok(await service.GuardarProductoAsync(productoId, request.Cantidad));
 
+    [HttpPost("actual/importar")]
+    public async Task<ActionResult<CarritoGetDTO>> Importar([FromBody] CarritoGuardarDTO request) =>
+        Ok(await service.ImportarAsync(request));
+
     [HttpDelete("actual/productos/{productoId:int}")]
     public async Task<IActionResult> EliminarProducto(int productoId)
     {

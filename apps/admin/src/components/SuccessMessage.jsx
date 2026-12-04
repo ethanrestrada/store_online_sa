@@ -3,7 +3,7 @@ import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import "./SuccessMessage.css";
 import { useEffect, useState } from "react";
 
-function SuccessMessage({ onClose }) {
+function SuccessMessage({ onClose, message = "Registro guardado correctamente." }) {
   const [closing, setClosing] = useState(false);
 
   useEffect(() => {
@@ -21,7 +21,7 @@ function SuccessMessage({ onClose }) {
       onAnimationEnd={handleAnimationEnd}
     >
       <FontAwesomeIcon icon={faCircleCheck} className="success-message-icon" />
-      <span>Registro guardado correctamente.</span>
+      <span>{message}</span>
     </div>
   );
 }

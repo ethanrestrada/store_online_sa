@@ -1,11 +1,12 @@
+import { endCustomerSession } from "../../utils/customerSession";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import "./AccountInfo.css";
 import { faSignOut } from "@fortawesome/free-solid-svg-icons";
-import { Navigate, useNavigate } from "react-router-dom";
+import { Link, Navigate, useNavigate } from "react-router-dom";
 import { useEffect } from "react";
 import { useDispatch } from "react-redux";
-import { clearSession, getCustomerId } from "@store/auth";
-import { clientesApi, useGetClienteQuery } from "../../api/clientesApi";
+import { getCustomerId } from "@store/auth";
+import { useGetClienteQuery } from "../../api/clientesApi";
 import Loader from "../Loader";
 
 function AccountInfo() {
@@ -20,14 +21,12 @@ function AccountInfo() {
 
   useEffect(() => {
     if (invalidSession) {
-      clearSession();
-      dispatch(clientesApi.util.resetApiState());
+      endCustomerSession(dispatch);
     }
   }, [invalidSession, dispatch]);
 
   const handleClick = () => {
-    clearSession();
-    dispatch(clientesApi.util.resetApiState());
+    endCustomerSession(dispatch);
     navigate("/login", { replace: true });
   };
 
@@ -46,6 +45,7 @@ function AccountInfo() {
       <div className="configuracion-card">
         <div className="configuracion-left">
           <h1>Información del cliente</h1>
+            <Link to="/mis-pedidos">Mis pedidos</Link> · <Link to="/cotizaciones">Mis cotizaciones</Link>
 
           <div className="usuario-foto">
             <img

@@ -24,6 +24,7 @@ namespace Business.Services.Sucursales
             return items.Select(dt => new TrasladoDetalleGetDTO
             {
                 TrasladoID = dt.TrasladoID,
+                ProductoID = dt.ProductoID,
                 NombreProducto = dt.Producto?.Nombre ?? string.Empty,
                 Cantidad = dt.Cantidad
             });

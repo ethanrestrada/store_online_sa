@@ -11,7 +11,8 @@ npm run build:clients
 npm run preview:clients
 ```
 
-Copiar `.env.example` a `.env` en esta carpeta para configurar la API.
+Copiar `apps/.env.example` a `apps/.env` para configurar la API.
+El archivo de entorno se comparte con el panel administrativo.
 Los paquetes compartidos están en `../packages`.
 Consultar [la documentación del monorepo](../README.md) para instalación,
 configuración, verificación y despliegue.

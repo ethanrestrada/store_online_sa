@@ -579,7 +579,7 @@ public sealed class ProductoQueries(IProductoRepository repository, IDetalleVent
                 Marca = g.Key.Marca,
                 CantidadVendida = g.Sum(x => x.Cantidad)
             })
-            .OrderByDescending(x => x.CantidadVendida)
+            .OrderByDescending(x => x.CantidadVendida).ThenBy(x => x.ProductoID)
             .Take(top)
             .ToListAsync();
 
@@ -602,7 +602,7 @@ public sealed class ProductoQueries(IProductoRepository repository, IDetalleVent
         query = query.Where(i => i.Stock < 10 && i.Activo);
 
         var resultado = await query
-            .OrderBy(i => i.Stock)
+            .OrderBy(i => i.Stock).ThenBy(i => i.SucursalID).ThenBy(i => i.ProductoID)
             .Take(limite)
             .Select(i => new ProductoBajoStockDTO
             {
@@ -647,6 +647,8 @@ public sealed class ProductoQueries(IProductoRepository repository, IDetalleVent
             {
                 ProductoID = g.Key.ProductoID,
                 Nombre = g.Key.Nombre,
+                NumeroMes = g.Key.Mes,
+                Anio = year,
                 Mes = new DateTime(1, g.Key.Mes, 1)
                     .ToString("MMMM", new System.Globalization.CultureInfo("es-ES")),
                 CantidadVendida = g.Sum(x => x.Cantidad)

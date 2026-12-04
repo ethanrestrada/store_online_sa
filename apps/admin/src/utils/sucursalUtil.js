@@ -24,7 +24,7 @@ export function buildRow(sucursal) {
     object: {
       id: sucursal.sucursalID,
       nombre: sucursal.nombre,
-      img: "https://pbs.twimg.com/media/DqENTgVWwAAKYE7?format=jpg&name=large",
+      img: sucursal.imagenUrl?.startsWith("http") ? sucursal.imagenUrl : undefined,
     },
   };
 }

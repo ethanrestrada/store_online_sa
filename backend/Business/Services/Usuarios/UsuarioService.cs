@@ -69,7 +69,7 @@ namespace Business.Services.Usuarios
             if (string.IsNullOrWhiteSpace(usuarioDto.Contrasena))
                 throw new ArgumentException("La contraseña es obligatoria.");
 
-            usuarioDto.Contrasena = PasswordHasher.HashPassword(usuarioDto.Contrasena.Trim());
+            usuarioDto.Contrasena = PasswordHasher.HashPassword(PasswordRules.Normalize(usuarioDto.Contrasena, required: true));
 
             var usuario = new Usuario
             {
@@ -94,7 +94,7 @@ namespace Business.Services.Usuarios
                 throw new ArgumentException("El ID del Usuario debe ser un número entero positivo.");
 
             if (!string.IsNullOrWhiteSpace(usuarioDto.Contrasena))
-                usuarioDto.Contrasena = PasswordHasher.HashPassword(usuarioDto.Contrasena.Trim());
+                usuarioDto.Contrasena = PasswordHasher.HashPassword(PasswordRules.Normalize(usuarioDto.Contrasena, required: false));
 
             await ValidarUsuario(usuarioDto, id);
 
@@ -168,6 +168,11 @@ namespace Business.Services.Usuarios
                 {
                     RolID = usuario.RolID,
                     Nombre = usuario.Rol.Nombre
+                },
+                Sucursal = new SucursalUsuarioLogin
+                {
+                    SucursalID = usuario.Sucursal.SucursalID,
+                    Nombre = usuario.Sucursal.Nombre
                 }
             };
 

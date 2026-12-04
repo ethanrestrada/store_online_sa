@@ -11,6 +11,7 @@ import FormControl from "../form/FormControl";
 import SelectMenu from "../form/SelectMenu";
 import FormTable from "./FormTable";
 import SearchForm from "./SearchForm";
+import { useEffect } from "react";
 
 function ObjectForm({
   title,
@@ -24,6 +25,8 @@ function ObjectForm({
   isEditPage,
   isReset = false,
   handleBusqueda,
+  disabled = false,
+  readOnly = false,
 }) {
   const basePath = "/" + location.pathname.split("/")[1];
 
@@ -35,12 +38,15 @@ function ObjectForm({
     handleSubmit,
     setForm,
   } = useForm(initialForm, validateForm, onSubmit);
+  useEffect(() => { setForm(initialForm); }, [initialForm, isReset, setForm]);
 
   const handleDeleteImage = (name) => {
     setForm((prevForm) => ({
       ...prevForm,
       [name]: null,
       imagePreview: null,
+      imagen: null,
+      imageRemoved: true,
     }));
   };
 
@@ -63,7 +69,7 @@ function ObjectForm({
   const handleDelete = (id) => {
     let item = form.detalles.find((i) => i.elementoID === id);
     if (item && item.id) {
-      tableConfig.setDeletedProducts((prev) => [...prev, item.id]);
+      tableConfig.setDeletedProducts?.((prev) => [...prev, item.id]);
     }
   };
 
@@ -82,6 +88,7 @@ function ObjectForm({
           style={{ margin: tableConfig ? "auto" : "0 auto" }}
         >
           <form onSubmit={handleSubmit}>
+            <fieldset disabled={disabled || readOnly} style={{ border: 0, padding: 0 }}>
             <div className="form-title">
               <h2>Información principal</h2>
             </div>
@@ -114,7 +121,7 @@ function ObjectForm({
                       <SelectMenu
                         onChange={(value) => handleSelectChange(s.name, value)}
                         options={s.options}
-                        initialValue={s.initialValue}
+                        initialValue={s.options.find(option => String(option.order) === String(form[s.name])) || null}
                         isReset={isReset}
                       />
                       <span className="select-error">{errors[s.name]}</span>
@@ -141,7 +148,7 @@ function ObjectForm({
               </>
             )}
 
-            <div
+            {!readOnly && <div
               className="form-save"
               style={{
                 // order: isEditPage ? 1 : 2,
@@ -154,7 +161,8 @@ function ObjectForm({
                 <FontAwesomeIcon icon={faFloppyDisk} className="save-icon" />
                 Guardar información
               </button>
-            </div>
+            </div>}
+            </fieldset>
           </form>
         </div>
 
@@ -177,6 +185,7 @@ function ObjectForm({
                   name="imagen"
                   onChange={handleChange}
                   hidden
+                  disabled={disabled || readOnly}
                 />
                 <FontAwesomeIcon
                   icon={faCloudArrowUp}
@@ -187,9 +196,10 @@ function ObjectForm({
               <span className="valid-img-extension">
                 JPG, JPEG, PNG. Tamaño máximo de 5MB.
               </span>
-              {isEditPage && (
+              {isEditPage && !readOnly && (
                 <button
                   className="image-delete-btn"
+                  disabled={disabled}
                   onClick={() => handleDeleteImage("imagenUrl")}
                 >
                   <span>Eliminar imagen</span>

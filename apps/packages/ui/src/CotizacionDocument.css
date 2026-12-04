@@ -1,0 +1,261 @@
+.cotizacion-doc {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 12px;
+  box-shadow: 0 4px 12px rgba(0, 0, 0, 0.06);
+  padding: 1.5rem 2rem;
+  margin-top: 1rem;
+  width: 100%;
+}
+
+.cotizacion-doc-fieldset {
+  border: 0;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+  padding: 0;
+  margin: 0;
+}
+
+.cotizacion-doc-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.cotizacion-doc-legend {
+  font-size: 1.35rem;
+  font-weight: 600;
+  color: #1e293b;
+  padding: 0;
+}
+
+.cotizacion-doc-status {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  color: #334155;
+  background: #f1f5f9;
+  padding: 0.35rem 0.85rem;
+  border-radius: 999px;
+}
+
+.cotizacion-doc-status strong {
+  color: #2a5481;
+}
+
+.cotizacion-doc-meta {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 1rem;
+  color: #334155;
+  font-size: 0.95rem;
+}
+
+.cotizacion-doc-field {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  font-size: 0.9rem;
+  font-weight: 500;
+  color: #1e293b;
+  flex: 1;
+  min-width: 220px;
+}
+
+.cotizacion-doc-field input,
+.cotizacion-doc-field select {
+  padding: 0.55rem 0.75rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.95rem;
+  background-color: #ffffff;
+  color: #0f172a;
+}
+
+.cotizacion-doc-field input:focus,
+.cotizacion-doc-field select:focus {
+  outline: none;
+  border-color: #2a5481;
+  box-shadow: 0 0 0 2px rgba(42, 84, 129, 0.15);
+}
+
+.cotizacion-doc-search-row {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: flex-end;
+  gap: 0.75rem;
+}
+
+.cotizacion-doc-search-results {
+  list-style: none;
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+  padding: 0.75rem 1rem;
+}
+
+.cotizacion-doc-search-results:empty {
+  display: none;
+}
+
+.cotizacion-doc-search-results li {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.4rem 0;
+  border-bottom: 1px solid #e2e8f0;
+  font-size: 0.92rem;
+  color: #1e293b;
+}
+
+.cotizacion-doc-search-results li:last-child {
+  border-bottom: none;
+}
+
+.cotizacion-doc-table-wrap {
+  overflow-x: auto;
+}
+
+.cotizacion-doc-table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0 10px;
+}
+
+.cotizacion-doc-table th {
+  text-align: left;
+  padding: 0.75rem 1rem;
+  font-size: 0.85rem;
+  font-weight: 600;
+  color: #475569;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.cotizacion-doc-table td {
+  padding: 0.85rem 1rem;
+  background: #ffffff;
+  color: #1e293b;
+  font-size: 0.92rem;
+  border-top: 1px solid #f1f5f9;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.cotizacion-doc-table tbody tr {
+  box-shadow: 0 2px 4px rgba(0, 0, 0, 0.06);
+}
+
+.cotizacion-doc-qty {
+  width: 80px;
+  padding: 0.4rem 0.5rem;
+  border: 1px solid #cbd5e1;
+  border-radius: 6px;
+  font-size: 0.9rem;
+}
+
+.cotizacion-doc-summary {
+  display: flex;
+  flex-direction: column;
+  gap: 0.4rem;
+  padding: 1rem;
+  background: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.cotizacion-doc-total {
+  font-size: 1.15rem;
+  font-weight: 600;
+  color: #0f172a;
+}
+
+.cotizacion-doc-note {
+  font-size: 0.85rem;
+  color: #475569;
+}
+
+.cotizacion-doc-alert {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.9rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.cotizacion-doc-info {
+  padding: 0.75rem 1rem;
+  border-radius: 6px;
+  background: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.9rem;
+}
+
+.cotizacion-doc-actions {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.75rem;
+  align-items: center;
+  padding-top: 0.5rem;
+}
+
+.cotizacion-btn {
+  padding: 0.6rem 1.15rem;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-color: #2a5481;
+  color: #ffffff;
+  transition: background-color 0.2s ease, opacity 0.2s ease;
+}
+
+.cotizacion-btn:hover:not(:disabled) {
+  background-color: #1e3f63;
+}
+
+.cotizacion-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.cotizacion-btn-secondary {
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+}
+
+.cotizacion-btn-secondary:hover:not(:disabled) {
+  background-color: #e2e8f0;
+}
+
+.cotizacion-btn-danger {
+  background-color: #dc2626;
+  color: #ffffff;
+}
+
+.cotizacion-btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.cotizacion-btn-sm {
+  padding: 0.4rem 0.85rem;
+  font-size: 0.85rem;
+}

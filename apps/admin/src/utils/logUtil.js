@@ -1,5 +1,4 @@
-const user = JSON.parse(localStorage.getItem("user"));
-const sucursalID = user?.sucursal.sucursalID;
+import { getEmployeeSession } from "@store/auth";
 
 export const headers = [
   "#",
@@ -9,13 +8,13 @@ export const headers = [
   "Realizado por",
 ];
 
-export const initialFilter = {
+export const getInitialFilter = () => ({
   pageNumber: 1,
   pageSize: 10,
   orderBy: "nombre asc",
   filtro: "activo",
-  sucursalID,
-};
+  sucursalID: getEmployeeSession()?.branchId,
+});
 
 export const formatearFecha = (fechaIso) => {
   const fecha = new Date(fechaIso);

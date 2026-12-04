@@ -18,10 +18,10 @@ namespace API.Controllers.Usuarios
         }
 
         [HttpPost("ejecutar")]
-        public async Task<IActionResult> EjecutarBackup()
+        public async Task<IActionResult> EjecutarBackup(CancellationToken cancellationToken)
         {
-            await _backupService.GenerarBackupAsync();
-            return Ok("Backup generado y subido a Supabase correctamente.");
+            await _backupService.GenerarBackupAsync(cancellationToken);
+            return Ok(new { mensaje = "Respaldo generado y almacenado correctamente." });
 
         }
 

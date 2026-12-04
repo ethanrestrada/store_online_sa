@@ -1,103 +1,132 @@
 import { useState } from "react";
-import { useGetBuscarProductosCotizacionQuery } from "../api/productosApi";
+import { Link, useLocation, useNavigate, useParams } from "react-router-dom";
+import { useSelector } from "react-redux";
+import { CotizacionDocument } from "@store/ui";
+import useCustomerId from "../hooks/useCustomerId";
 import { useGetSucursalBusquedaQuery } from "../api/sucursalesApi";
-import Loader from "../components/Loader";
-import SearchForm from "../components/form/SearchForm";
-import SelectMenu from "../components/form/SelectMenu";
-import "./Cotizacion.css";
-import FormTable from "../components/form/FormTable";
+import { useGetBuscarProductosCotizacionQuery } from "../api/productosApi";
+import { useCreateCotizacionMutation, useGetCotizacionQuery, useGetCotizacionesQuery, useSetQuoteStateMutation, useUpdateCotizacionMutation } from "../api/cotizacionesApi";
 import { formatearPrecio } from "../utils/productoUtil";
+import "./Cotizacion.css";
 
-function Cotizacion() {
-  const [busquedaProducto, setBusquedaProducto] = useState(null);
-  const [selectedSucursal, setSelectedSucursal] = useState(null);
-  const [consultados, setConsultados] = useState([]);
-
-  const { data: sucursales = [], isLoading: isLoadingSucursal } =
-    useGetSucursalBusquedaQuery("");
-
-  const { data: productos = [] } = useGetBuscarProductosCotizacionQuery(
-    { busqueda: busquedaProducto, sucursalId: selectedSucursal },
-    {
-      skip: !busquedaProducto || !selectedSucursal,
-    }
-  );
-
-  const handleTableAdd = (item) => {
-    let producto = {
-      elementoID: item.elementoID,
-      nombre: item.nombre,
-      precioOriginal: item.precioOriginal,
-      precioDescuento: item.promocion?.precioFinal || "N/A",
-      precioFinal: item.promocion?.precioFinal || item.precioOriginal,
-      promo: item.promocion
-        ? item.promocion.tipoDescuento === "PORCENTAJE"
-          ? `${item.promocion.valorDescuento}%`
-          : formatearPrecio(item.promocion.valorDescuento)
-        : "N/A",
-      stock: item.stock > 0 ? "Disponible" : "No disponible",
-    };
-
-    setConsultados((prev) => [...prev, producto]);
+function QuoteDetail({ id, customerId }) {
+  const navigate = useNavigate();
+  const selectedBranch = useSelector(state => state.sucursal?.sucursalID || 0);
+  const [branch, setBranch] = useState(selectedBranch);
+  const [search, setSearch] = useState("");
+  const [message, setMessage] = useState("");
+  const [error, setError] = useState("");
+  const query = useGetCotizacionQuery({ id, customerId }, { skip: !id, refetchOnMountOrArgChange: true });
+  const quote = query.currentData;
+  const branches = useGetSucursalBusquedaQuery("");
+  const products = useGetBuscarProductosCotizacionQuery({ busqueda: search, sucursalId: quote?.sucursalID || branch }, { skip: !search || !(quote?.sucursalID || branch) });
+  const [create, creating] = useCreateCotizacionMutation();
+  const [update, updating] = useUpdateCotizacionMutation();
+  const [state, changing] = useSetQuoteStateMutation();
+  const run = async operation => {
+    setError(""); setMessage("");
+    try {
+      const result = await operation();
+      if (!id) navigate(`/cotizaciones/${result.cotizacionID}`, { replace: true });
+      else setMessage("Cotización guardada.");
+    } catch (err) { setError(err.data?.mensaje || "No se pudo confirmar el guardado. Consulte sus cotizaciones antes de reintentar."); }
   };
-
-  if (isLoadingSucursal) return <Loader />;
-
+  if ((id && query.isLoading) || branches.isLoading) {
+    return (
+      <main className="cotizacion-container">
+        <p className="cotizacion-status" role="status">Cargando cotización…</p>
+      </main>
+    );
+  }
+  if ((id && (query.isError || !quote)) || branches.isError) {
+    return (
+      <main className="cotizacion-container">
+        <div className="cotizacion-alert" role="alert">
+          <span>No se pudo consultar la cotización.</span>
+          <button className="cotizacion-btn-primary" onClick={() => { if (id) query.refetch(); branches.refetch(); }}>Reintentar</button>
+        </div>
+      </main>
+    );
+  }
   return (
-    <div className="cotizacion-container">
-      <div className="cotizacion-content">
-        <div className="cotizacion-sucursal">
-          <div className="cotizacion-sucursal-content">
-            <h1>Cotización</h1>
-            <span>
-              Seleccione una sucursal para empezar la cotización (cambiarla
-              reiniciara todo)
-            </span>
-            <SelectMenu
-              options={sucursales.map((s) => ({
-                label: s.nombre,
-                order: s.sucursalID,
-              }))}
-              onChange={(value) => {
-                setSelectedSucursal(value);
-                setConsultados([]);
-              }}
-            />
-          </div>
-        </div>
-        <div className="cotizacion-productos">
-          {selectedSucursal && (
-            <>
-              <SearchForm
-                options={productos.map((p) => ({
-                  elementoID: p.productoID,
-                  nombre: p.nombre,
-                  precioOriginal: p.precioOriginal,
-                  promocion: p.promocion,
-                  stock: p.stock,
-                }))}
-                usedOptions={consultados}
-                handleBusqueda={(s) => setBusquedaProducto(s)}
-                handleAdd={handleTableAdd}
-              />
-              <FormTable
-                headers={[
-                  "#",
-                  "Producto",
-                  "Precio Unitario",
-                  "Precio Descuento",
-                  "Promo",
-                  "Disponible",
-                ]}
-                data={consultados}
-                setForm={setConsultados}
-              />
-            </>
-          )}
-        </div>
-      </div>
-    </div>
+    <main className="cotizacion-container">
+      <Link className="cotizacion-back-link" to="/cotizaciones">← Mis cotizaciones</Link>
+      {error && <p className="cotizacion-alert" role="alert">{error}</p>}
+      {message && <p className="cotizacion-status" role="status">{message}</p>}
+      <CotizacionDocument quote={quote} initialBranch={branch} branches={branches.data || []} products={products.currentData || []}
+        onSearch={setSearch} onBranch={setBranch} formatPrice={formatearPrecio} searchLoading={products.isFetching}
+        searchError={products.isError} onRetrySearch={products.refetch}
+        busy={query.isFetching || creating.isLoading || updating.isLoading || changing.isLoading}
+        onSave={body => run(() => id ? update({ id, ...body }).unwrap() : create(body).unwrap())}
+        onState={estado => run(() => state({ id, estado }).unwrap())} />
+    </main>
   );
 }
 
-export default Cotizacion;
+export default function Cotizacion() {
+  const { id } = useParams();
+  const location = useLocation();
+  const customerId = useCustomerId();
+  const [pageNumber, setPage] = useState(1);
+  const [estado, setEstado] = useState("");
+  const detail = Boolean(id || location.pathname.endsWith("/new"));
+  const query = useGetCotizacionesQuery({ customerId, pageNumber, estado }, { skip: !customerId || detail, refetchOnMountOrArgChange: true, refetchOnFocus: true });
+  if (!customerId) {
+    return (
+      <main className="cotizacion-container">
+        <section className="cotizacion-auth-card">
+          <h1>Cotizaciones</h1>
+          <p>Inicie sesión para guardar y consultar sus cotizaciones.</p>
+          <Link className="cotizacion-btn-primary" to="/login">Iniciar sesión</Link>
+        </section>
+      </main>
+    );
+  }
+  if (detail) return <QuoteDetail key={`${customerId}:${id || "new"}`} id={id} customerId={customerId} />;
+  return (
+    <main className="cotizacion-container">
+      <div className="cotizacion-header">
+        <h1>Mis cotizaciones</h1>
+        <Link className="cotizacion-btn-primary" to="/cotizaciones/new">Nueva cotización</Link>
+      </div>
+      <div className="cotizacion-filter">
+        <label>
+          Estado
+          <select value={estado} onChange={e => { setEstado(e.target.value); setPage(1); }}>
+            <option value="">Todos</option>
+            {["BORRADOR", "EMITIDA", "ACEPTADA", "RECHAZADA", "ANULADA"].map(s => <option key={s}>{s}</option>)}
+          </select>
+        </label>
+      </div>
+      {query.isFetching && <p className="cotizacion-status" role="status">Cargando cotizaciones…</p>}
+      {query.isError && (
+        <div className="cotizacion-alert" role="alert">
+          <span>No se pudo cargar sus cotizaciones.</span>
+          <button className="cotizacion-btn-primary" onClick={query.refetch}>Reintentar</button>
+        </div>
+      )}
+      <div className="cotizacion-list">
+        {(query.currentData?.items || []).map(q => (
+          <article key={q.cotizacionID} className="cotizacion-card">
+            <div className="cotizacion-card-info">
+              <Link className="cotizacion-card-link" to={`/cotizaciones/${q.cotizacionID}`}>
+                Cotización #{q.cotizacionID}
+              </Link>
+              <span className={`cotizacion-badge cotizacion-badge--${q.estado.toLowerCase()}`}>{q.estado}</span>
+              <span><strong>{formatearPrecio(q.totalEstimado)}</strong></span>
+            </div>
+            <Link className="cotizacion-back-link" to={`/cotizaciones/${q.cotizacionID}`}>Ver detalle →</Link>
+          </article>
+        ))}
+        {query.currentData?.totalCount === 0 && (
+          <p className="cotizacion-empty">No tiene cotizaciones con este estado.</p>
+        )}
+      </div>
+      <nav className="cotizacion-nav" aria-label="Páginas de cotizaciones">
+        <button disabled={pageNumber <= 1 || query.isFetching} onClick={() => setPage(p => p - 1)}>Anterior</button>
+        <span>Página {pageNumber}</span>
+        <button disabled={!query.currentData || pageNumber >= query.currentData.totalPages || query.isFetching} onClick={() => setPage(p => p + 1)}>Siguiente</button>
+      </nav>
+    </main>
+  );
+}

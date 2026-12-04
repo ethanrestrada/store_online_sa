@@ -1,0 +1,11 @@
+.document-filters { margin: 1rem; }
+.document-filters-fields { display: flex; flex-wrap: wrap; align-items: end; gap: 0.8rem; }
+.document-filters .admin-select-field { min-width: 150px; }
+.document-filters-search { flex: 1 1 240px; }
+.document-filters input, .document-filters select {
+  box-sizing: border-box; width: 100%; max-width: none; min-height: 42px;
+  padding: 0.55rem 0.75rem; border: 1px solid #cbd5e1; border-radius: 6px;
+  font: inherit; background: white; color: #0f172a;
+}
+.document-filters input:focus-visible, .document-filters select:focus-visible { outline: 2px solid #2a5481; outline-offset: 2px; }
+@media (max-width: 600px) { .document-filters .admin-select-field { flex: 1 1 100%; } }

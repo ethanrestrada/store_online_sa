@@ -4,7 +4,7 @@ import { useState } from "react";
 import "./Layout.css";
 
 function Layout() {
-  const [isCollapse, setIsCollapse] = useState(true);
+  const [isCollapse, setIsCollapse] = useState(false);
 
   return (
     <div className="app-layout">

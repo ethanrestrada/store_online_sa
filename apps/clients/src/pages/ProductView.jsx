@@ -10,8 +10,8 @@ import { formatearPrecio } from "../utils/productoUtil";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import { faArrowLeft, faStore } from "@fortawesome/free-solid-svg-icons";
 import SucursalModal from "../components/SucursalModal";
-import { useDispatch, useSelector } from "react-redux";
-import { addToCart } from "../app/cartSlice";
+import { useSelector } from "react-redux";
+import useCart from "../hooks/useCart";
 import { useEffect, useState } from "react";
 import ProductCarousel from "../components/ProductCarousel";
 import SuccessMessage from "../components/SuccessMessage";
@@ -19,9 +19,8 @@ import SuccessMessage from "../components/SuccessMessage";
 function ProductView() {
   const { id } = useParams();
   const navigate = useNavigate();
-  const dispatch = useDispatch();
   const sucursal = useSelector((state) => state.sucursal);
-  const cart = useSelector((state) => state.cart);
+  const { cart, add, busy, query: cartQuery } = useCart();
 
   const [showModal, setShowModal] = useState(false);
   const [isAdded, setIsAdded] = useState(false);
@@ -31,11 +30,12 @@ function ProductView() {
     setMensajeCarrito("");
   }, [id]);
 
-  const { data: producto, isLoading } = useGetProductoByIdQuery(id);
-  const { data: inventarios = [], isLoading: isLoadingInventarios } =
+  const { currentData: producto, isFetching: isLoading, isError: productError, error: productResponseError, refetch: refetchProduct } = useGetProductoByIdQuery(id);
+  const { currentData: inventarios = [], isFetching: isLoadingInventarios, isError: inventoryError, refetch: refetchInventory } =
     useGetInventarioProductoQuery(id);
 
-  const handleClick = () => {
+  const handleClick = async () => {
+    if (busy) return;
     const yaEnCarrito = cart.some((p) => p.productoID === producto.productoID);
 
     if (yaEnCarrito) {
@@ -47,7 +47,7 @@ function ProductView() {
       setShowModal(true);
     } else {
       let hayEnSucursal = inventarios.some(
-        (i) => i.sucursalNombre === sucursal.nombre
+        (i) => i.sucursalID === sucursal.sucursalID && i.stock > 0
       );
 
       if (!hayEnSucursal) {
@@ -57,8 +57,8 @@ function ProductView() {
         return;
       }
 
-      dispatch(
-        addToCart({
+      try {
+        await add({
           productoID: producto.productoID,
           nombre: producto.nombre,
           marca: producto.marca.nombre,
@@ -73,14 +73,17 @@ function ProductView() {
           promocionID: producto.promocion
             ? producto.promocion.promocionID
             : null,
-        })
-      );
+        });
+      } catch (err) {
+        setMensajeCarrito(err.data?.mensaje || err.message || "No se pudo guardar el producto en el carrito.");
+        return;
+      }
       setMensajeCarrito("");
       setIsAdded(true);
     }
   };
 
-  const { data: productos = {}, isLoading: isl } = useGetProductosQuery(
+  const { currentData: productos, isFetching: recommendationsLoading, isError: recommendationsError, refetch: refetchRecommendations } = useGetProductosQuery(
     {
       categorias: [producto?.categoria?.nombre],
       pageSize: 5,
@@ -88,10 +91,15 @@ function ProductView() {
     { skip: !producto }
   );
 
-  if (isLoading || isLoadingInventarios || isl) return <Loader />;
+  if (isLoading || isLoadingInventarios) return <Loader />;
+  if (productError || inventoryError || !producto) return <div role="alert">
+    <p>{productResponseError?.status === 404 ? "No se encontró el producto solicitado." : "No se pudo consultar el producto o su disponibilidad."}</p>
+    <button onClick={() => { refetchProduct(); refetchInventory(); }}>Reintentar</button>
+  </div>;
 
   return (
     <>
+      {cartQuery.isError && <p role="alert">No se pudo cargar el carrito de su cuenta. <button onClick={cartQuery.refetch}>Reintentar</button></p>}
       <div className="producto-view">
         <div className="view-container">
           <div className="product-view-left">
@@ -150,7 +158,7 @@ function ProductView() {
               <p className="product-description">
                 <span>Descripción</span> <br /> {producto.descripcion}
               </p>
-              <button className="btn-add-cart" onClick={handleClick}>
+              <button className="btn-add-cart" onClick={handleClick} disabled={busy || cartQuery.isError}>
                 Añadir al carrito
               </button>
               <span style={{ color: "red" }}>{mensajeCarrito}</span>
@@ -158,11 +166,13 @@ function ProductView() {
           </div>
         </div>
         <div className="view-recomendados">
-          <ProductCarousel
-            productos={productos.items.filter(
+          {recommendationsError ? <p role="alert">No se pudieron cargar las recomendaciones. <button onClick={refetchRecommendations}>Reintentar recomendaciones</button></p>
+          : recommendationsLoading ? <p role="status">Cargando recomendaciones…</p>
+          : <ProductCarousel
+            productos={(productos?.items ?? []).filter(
               (p) => p.productoID !== producto.productoID
             )}
-          />
+          />}
         </div>
       </div>
       {showModal && (

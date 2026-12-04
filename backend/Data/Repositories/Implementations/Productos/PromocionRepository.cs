@@ -45,6 +45,15 @@ namespace Data.Repositories.Implementations.Productos
             await ActualizarEstadoAsync(id, true);
         }
 
+        public async Task ReemplazarProductosAsync(int id, int[] productos)
+        {
+            var existing = await _context.ProductosPromocion.Where(p => p.PromocionID == id).ToListAsync();
+            foreach (var link in existing) link.Activo = productos.Contains(link.ProductoID);
+            foreach (var productId in productos.Where(key => existing.All(p => p.ProductoID != key)))
+                _context.ProductosPromocion.Add(new PromocionProducto { PromocionID = id, ProductoID = productId, Activo = true });
+            await _context.SaveChangesAsync();
+        }
+
 
         public async Task DesactivarAsync(int id)
         {

@@ -61,7 +61,7 @@
     width: 20%;
   }
 
-  .products {
+  .catalog-results {
     width: 80%;
     grid-template-columns: repeat(3, 1fr);
   }
@@ -76,3 +76,10 @@
     grid-template-columns: repeat(4, 1fr);
   }
 }
+
+.catalog-results { width: 100%; order: 2; padding: 1rem; }
+.catalog-results .products { width: 100%; }
+.catalog-pagination { display: flex; justify-content: center; align-items: center; flex-wrap: wrap; gap: 1rem; padding: 2rem 0; }
+.catalog-pagination button { padding: .6rem 1rem; cursor: pointer; }
+.catalog-pagination button:disabled { cursor: default; opacity: .5; }
+@media screen and (min-width: 1200px) { .catalog-results { width: 80%; } }

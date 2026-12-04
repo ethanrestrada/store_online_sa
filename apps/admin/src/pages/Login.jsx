@@ -1,3 +1,5 @@
+import { clearSession, getEmployeeSession } from "@store/auth";
+import { resetApiCaches } from "../api/store";
 import { useEffect, useState } from "react";
 import loginImg from "../assets/login.svg";
 import logo from "../assets/logo.png";
@@ -22,9 +24,16 @@ function Login() {
 
   useEffect(() => {
     if (data) {
+      clearSession();
+      resetApiCaches();
       localStorage.setItem("token", data.token);
       localStorage.setItem("user", JSON.stringify(data.usuario));
-      navigate("/");
+      if (!getEmployeeSession()) {
+        clearSession();
+        setshowModal(true);
+        return;
+      }
+      navigate("/", { replace: true });
     }
   }, [data, navigate]);
 

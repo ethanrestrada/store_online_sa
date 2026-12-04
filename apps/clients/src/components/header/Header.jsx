@@ -17,7 +17,7 @@ import { getCustomerId } from "@store/auth";
 
 const Header = forwardRef((props, ref) => {
   const [displayCategories, setDisplayCategories] = useState(false);
-  const { data: categorias } = useGetCategoriasQuery();
+  const { currentData: categorias = [], isFetching: categoriesLoading, isError: categoriesError, refetch: retryCategories } = useGetCategoriasQuery();
   const navigate = useNavigate();
 
   const [searchTerm, setSearchTerm] = useState("");
@@ -104,6 +104,8 @@ const Header = forwardRef((props, ref) => {
           </div>
         </div>
       </div>
+      {categoriesError && <p role="alert">No se pudieron cargar las categorías. <button onClick={retryCategories}>Reintentar categorías</button></p>}
+      {categoriesLoading && <p role="status">Cargando categorías…</p>}
       <div className="header-nav" style={{}}>
         {(!isMobile || isNavVisible) && (
           <HeaderNav

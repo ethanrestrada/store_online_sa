@@ -21,10 +21,12 @@ function MarcaForm() {
   const [modalMessage, setModalMessage] = useState("");
   const [isSuccess, setIsSuccess] = useState(false);
   const [isLoadingAction, setIsLoadingAction] = useState(false);
+  const [isReset, setIsReset] = useState(false);
 
   const {
-    data: marcaEdit = {},
+    data: marcaEdit,
     isLoading,
+    isError,
     refetch,
   } = useGetMarcaByIdQuery(id, { skip: !id });
 
@@ -69,7 +71,7 @@ function MarcaForm() {
 
         delete form.imagen;
         await createMarca(form).unwrap();
-        Object.assign(form, initialForm);
+        setIsReset(prev => !prev);
       }
       setIsSuccess(true);
     } catch {
@@ -80,7 +82,8 @@ function MarcaForm() {
     }
   };
 
-  if (isLoading || !marcaEdit) {
+  if (isError) return <p role="alert">No se pudo consultar la marca. <button onClick={refetch}>Reintentar</button></p>;
+  if (isLoading || (id && !marcaEdit)) {
     return <Loader />;
   }
 
@@ -94,6 +97,8 @@ function MarcaForm() {
         isEditPage={isEditPage}
         onSubmit={onSubmit}
         imageConfig={true}
+        disabled={isLoadingAction}
+        isReset={isReset}
       />
       {isLoadingAction && <FormLoader />}
       {showModal && (

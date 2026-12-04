@@ -35,14 +35,23 @@ npm run dev:clients
 Ejecutar cada comando en una terminal. Administración usa
 `http://localhost:5173` y clientes `http://localhost:5174`.
 
-Copiar el `.env.example` de cada aplicación a `.env` dentro de su carpeta.
-Los archivos locales existentes se conservan durante la migración.
+Copiar `.env.example` a `.env` en la carpeta `apps`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Ambas aplicaciones cargan este único archivo compartido mediante `envDir` de Vite;
+no se necesitan archivos `.env` dentro de `admin` o `clients`.
 Ambas aplicaciones usan `VITE_API_BASE_URL`; `VITE_API_URL` sigue disponible
 como alternativa para la configuración anterior de clientes. Si se definen
 ambas variables, tiene prioridad `VITE_API_BASE_URL`. El valor predeterminado
 es `https://localhost:7290/api`.
 
-La configuración de Supabase de administración permanece en `admin/.env`.
+Completar también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en `apps/.env`
+para la carga de imágenes de administración. Reiniciar los servidores de
+desarrollo después de cambiar las variables. Las variantes por entorno de Vite,
+como `.env.production`, también se ubican en `apps` y se comparten entre ambas aplicaciones.
 Las variables `VITE_*` son públicas en la compilación; usar únicamente claves
 destinadas al navegador, nunca secretos de servidor.
 

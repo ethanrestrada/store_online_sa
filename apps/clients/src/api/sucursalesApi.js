@@ -11,7 +11,7 @@ export const sucursalesApi = createApi({
 
         if (busqueda) params.append("busqueda", busqueda);
 
-        return `/sucursales/buscar?${params.toString()}`;
+        return `/tienda/sucursales?${params.toString()}`;
       },
     }),
   }),

@@ -7,6 +7,7 @@ public static class ConfigurationValidation
 {
     public static void Validate(IConfiguration config)
     {
+        _ = Backups.BackupScheduleOptions.Read(config);
         if (string.IsNullOrWhiteSpace(config["Jwt:Secret"]) 
             || Encoding.UTF8.GetByteCount(config["Jwt:Secret"]!) < 32 
             || string.IsNullOrWhiteSpace(config["Jwt:Issuer"]) 

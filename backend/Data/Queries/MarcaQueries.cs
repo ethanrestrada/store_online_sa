@@ -72,6 +72,7 @@ public sealed class MarcaQueries(IMarcaRepository repository) : IMarcaQueries
 
         var itemsDto = items.Select(m => new MarcaPaginadaDTO
         {
+            Activo = m.Activo,
             MarcaID = m.MarcaID,
             Nombre = m.Nombre,
             ImagenUrl = m.ImagenUrl,

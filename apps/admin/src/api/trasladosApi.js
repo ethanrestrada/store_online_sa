@@ -4,8 +4,10 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 export const trasladosApi = createApi({
   reducerPath: "trasladosApi",
   baseQuery,
+  tagTypes: ["Traslado"],
   endpoints: (builder) => ({
     getTraslados: builder.query({
+      providesTags: ["Traslado"],
       query: ({
         pageNumber = 1,
         pageSize = 10,
@@ -31,9 +33,11 @@ export const trasladosApi = createApi({
       query: () => "/traslados/serie",
     }),
     getTrasladoById: builder.query({
+      providesTags: ["Traslado"],
       query: (id) => `/traslados/${id}`,
     }),
     createTraslado: builder.mutation({
+      invalidatesTags: ["Traslado"],
       query: (body) => ({
         url: "/traslados",
         method: "POST",
@@ -41,6 +45,7 @@ export const trasladosApi = createApi({
       }),
     }),
     updateTraslado: builder.mutation({
+      invalidatesTags: ["Traslado"],
       query: ({ id, ...body }) => ({
         url: `/traslados/${id}`,
         method: "PUT",

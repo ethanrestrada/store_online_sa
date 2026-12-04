@@ -61,7 +61,7 @@ export const filtroRapido = [
     order: "porcentaje",
   },
   {
-    label: "Precio fijo",
+    label: "Importe fijo",
     order: "fijo",
   },
 ];
@@ -139,13 +139,13 @@ export const getSelectFields = (tipoDescuento) => [
       },
       {
         order: "FIJO",
-        label: "Precio fijo",
+        label: "Importe fijo",
       },
     ],
     initialValue: tipoDescuento
       ? [
           { order: "PORCENTAJE", label: "Porcentaje" },
-          { order: "FIJO", label: "Precio fijo" },
+          { order: "FIJO", label: "Importe fijo" },
         ].find((opt) => opt.order === tipoDescuento)
       : null,
   },

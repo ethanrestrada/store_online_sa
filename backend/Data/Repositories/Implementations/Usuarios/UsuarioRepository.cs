@@ -81,6 +81,7 @@ namespace Data.Repositories.Implementations.Usuarios
             return await _context.Usuarios
                 .AsNoTracking()
                 .Include(u => u.Rol)
+                .Include(u => u.Sucursal)
                 .FirstOrDefaultAsync(u => u.UsuarioID == id);
         }
 

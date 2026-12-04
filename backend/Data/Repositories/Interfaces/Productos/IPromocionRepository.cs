@@ -6,6 +6,7 @@ namespace Data.Repositories.Interfaces.Productos
     {
         Task AgregarAsync(Promocion promocion);
         Task ActualizarAsync(Promocion promocion);
+        Task ReemplazarProductosAsync(int id, int[] productos);
         Task ActivarAsync(int id);
         Task DesactivarAsync(int id);
         Task<bool> ExistePorIdAsync(int id);

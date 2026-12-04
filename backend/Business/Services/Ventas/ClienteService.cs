@@ -63,7 +63,7 @@ namespace Business.Services.Ventas
             if (string.IsNullOrWhiteSpace(clienteDto.NombreUsuario))
                 throw new ArgumentException("El nombre de usuario es obligatorio.");
 
-            clienteDto.Contrasena = PasswordHasher.HashPassword(clienteDto.Contrasena.Trim());
+            clienteDto.Contrasena = PasswordHasher.HashPassword(PasswordRules.Normalize(clienteDto.Contrasena, required: true));
 
             var cliente = new Cliente
             {
@@ -91,7 +91,7 @@ namespace Business.Services.Ventas
                 throw new ArgumentException("El ID del Cliente debe ser un número entero positivo.");
 
             if (!string.IsNullOrWhiteSpace(clienteDto.Contrasena))
-                clienteDto.Contrasena = PasswordHasher.HashPassword(clienteDto.Contrasena.Trim());
+                clienteDto.Contrasena = PasswordHasher.HashPassword(PasswordRules.Normalize(clienteDto.Contrasena, required: false));
 
             ValidarCliente(clienteDto);
 

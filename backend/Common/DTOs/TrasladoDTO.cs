@@ -44,6 +44,7 @@
 
     public class TrasladoDetalleGetDTO
     {
+        public int ProductoID { get; set; }
         public int TrasladoID { get; set; }
         public int Cantidad { get; set; }
         public string NombreProducto { get; set; } = string.Empty;

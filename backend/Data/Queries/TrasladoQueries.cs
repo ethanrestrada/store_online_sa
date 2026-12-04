@@ -44,6 +44,7 @@ public sealed class TrasladoQueries(ITrasladoRepository repository) : ITrasladoQ
             "pendiente" => query.Where(t => t.Estado == "SOLICITADO"),
             "enviado" => query.Where(t => t.Estado == "ENVIADO"),
             "recibido" => query.Where(t => t.Estado == "RECIBIDO"),
+            "anulado" => query.Where(t => t.Estado == "ANULADO"),
             "reciente" => query.Where(t => t.FechaSolicitud >= DateTime.UtcNow.AddDays(-30)),
             _ => query
         };

@@ -2,6 +2,7 @@
 {
     public class PromocionDTO
     {
+        public List<PromocionProductoDTO>? Productos { get; set; }
         public string Nombre { get; set; } = string.Empty;
         public string TipoDescuento { get; set; } = string.Empty;
         public decimal ValorDescuento { get; set; }
@@ -11,7 +12,6 @@
 
     public class PromocionPostDTO : PromocionDTO
     {
-        public List<PromocionProductoDTO> Productos { get; set; } = [];
     }
 
     public class PromocionProductoDTO
@@ -21,6 +21,7 @@
 
     public class PromocionPaginadoDTO : PromocionDTO
     {
+        public bool Activo { get; set; }
         public int PromocionID { get; set; }
     }
 }

@@ -1,5 +1,5 @@
 import {
-  initialFilter,
+  getInitialFilter,
   headers,
   buildRow,
   filtroRapido,
@@ -10,14 +10,14 @@ import Collection from "../../components/collection/Collection";
 import { useGetVentasQuery } from "../../api/ventasApi";
 
 function VentaCollection() {
-  const [filtros, setFiltros] = useState(initialFilter);
+  const [filtros, setFiltros] = useState(getInitialFilter);
 
   return (
     <Collection
       title="Ventas"
       filtros={filtros}
       setFiltros={setFiltros}
-      initialFilter={initialFilter}
+      initialFilter={getInitialFilter()}
       fetchQuery={useGetVentasQuery}
       headers={headers}
       buildRow={buildRow}

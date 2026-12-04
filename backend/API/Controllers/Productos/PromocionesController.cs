@@ -26,7 +26,7 @@ namespace API.Controllers.Productos
             if (promocion is null)
                 return BadRequest("El Producto no puede ser nulo.");
 
-            if (promocion.Productos.Count == 0)
+            if (promocion.Productos is null || promocion.Productos.Count == 0)
                 return BadRequest("La Promoción debe iniciar con al menos un Producto.");
 
             await _service.AgregarAsync(promocion);

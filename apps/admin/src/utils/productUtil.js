@@ -179,6 +179,8 @@ export const validateForm = (form) => {
     errors.descripcion = "La descripción del producto es obligatorio";
   }
 
+  if (!Number.isSafeInteger(Number(form.inventario)) || Number(form.inventario) < 0) errors.inventario = "El inventario debe ser un entero no negativo.";
+
   // Marca
   if (!form.marcaID || form.marcaID === 0) {
     errors.marcaID = "Debe seleccionar una marca*";

@@ -9,6 +9,8 @@ function CollectionTable({
   data = [],
   pageNumber = 1,
   pageSize = 10,
+  onToggle,
+  isBusy = false,
 }) {
   const [openRowIndex, setOpenRowIndex] = useState(null);
   const navigate = useNavigate();
@@ -54,11 +56,11 @@ function CollectionTable({
                   <td>{globalIndex}</td>
                   <td>
                     <div className="collection-object-info">
-                      <img
+                      {object.img && <img
                         src={object.img}
                         alt={object.nombre}
                         className="collection-object-img"
-                      />
+                      />}
                       <div>
                         <strong className="collection-object-name">
                           {object.nombre}
@@ -99,9 +101,10 @@ function CollectionTable({
                         >
                           Editar
                         </button>
-                        {/* <button onClick={() => onDelete(object.id)}>
-                          Desactivar
-                        </button> */}
+                        {onToggle && typeof object.active === "boolean" && <button disabled={isBusy}
+                          onClick={() => { setOpenRowIndex(null); onToggle(object); }}>
+                          {object.active ? "Desactivar" : "Activar"}
+                        </button>}
                       </div>
                     )}
                   </td>

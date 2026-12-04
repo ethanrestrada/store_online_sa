@@ -1,9 +1,17 @@
 # StoreOnline
 
-StoreOnline es un sistema web para la venta de productos tecnológicos y la
-administración de una cadena de tiendas. Integra un catálogo público para clientes,
-un panel administrativo para el personal y una API que centraliza los datos y las
-reglas de negocio.
+> Sistema web para la venta de productos tecnológicos y la administración de una
+> cadena de tiendas, con una API en **ASP.NET Core 10**, arquitectura en capas,
+> persistencia con **Entity Framework Core y PostgreSQL**, autenticación **JWT** e
+> interfaces en **React 19 y Vite 7**. Integra una tienda para clientes y un panel
+> administrativo para el personal. Caso de estudio: **Store Online S.A.**
+
+![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)
+![React](https://img.shields.io/badge/React-19-61DAFB?logo=react&logoColor=black)
+![Vite](https://img.shields.io/badge/Vite-7-646CFF?logo=vite&logoColor=white)
+![PostgreSQL](https://img.shields.io/badge/PostgreSQL-Database-4169E1?logo=postgresql&logoColor=white)
+![Redux Toolkit](https://img.shields.io/badge/Redux_Toolkit-State-764ABC?logo=redux&logoColor=white)
+![Supabase](https://img.shields.io/badge/Supabase-Storage-3FCF8E?logo=supabase&logoColor=white)
 
 El proyecto se desarrolla en el contexto del curso de **Programación Web de la
 Universidad Mesoamericana**, a partir del caso de la empresa **Store Online S.A.**
@@ -64,7 +72,7 @@ no constituyen una certificación de cumplimiento de la versión actual.
 - Gestión de productos, marcas, clientes, promociones y usuarios.
 - Formularios de productos con imágenes almacenadas en Supabase Storage.
 - Gestión de ventas y traslados entre sucursales.
-- Dashboard con productos más vendidos, existencias bajas y un reporte mensual tabular.
+- Dashboard con productos más vendidos, existencias bajas, detalle/gráfica mensual por año, clientes frecuentes y compras por rango de fechas.
 - Consulta de logs y ejecución manual de respaldos cuando la función está habilitada.
 
 ### API y reglas de negocio
@@ -79,15 +87,15 @@ no constituyen una certificación de cumplimiento de la versión actual.
 
 ### Aspectos por completar o alinear con el enunciado
 
-La interfaz de cotizaciones todavía no utiliza todo el flujo persistente disponible
-en la API. Los reportes de clientes frecuentes, compras por rango de fechas y la
-gráfica mensual no se identifican como funcionalidades completas en la interfaz
-actual. El registro por correo existe, pero no se identificó un flujo de envío de
-promociones por correo.
+Carrito y cotizaciones están integrados con la API persistente. Los reportes de
+clientes frecuentes, compras por fechas y la gráfica mensual cuentan con lógica
+y componentes; quedan pendientes su rediseño y los recorridos interactivos. El
+registro por correo existe, pero el envío de promociones y el cobro en línea
+requieren definir integraciones. Ver [reportes](docs/reportes.md).
 
-Los respaldos están deshabilitados por defecto y su ejecución expuesta es manual.
-Aunque el backend declara dependencias de Hangfire, no tiene configurada una tarea
-periódica de respaldo. La distribución de permisos también requiere alineación:
+Los respaldos están deshabilitados por defecto. Admiten ejecución manual y
+programación por intervalo configurable mediante un servicio de fondo de la API;
+consulta la [configuración de respaldos](backend/API/README.md#respaldos). La distribución de permisos también requiere alineación:
 el enunciado asigna al gerente las capacidades superiores, mientras que la API
 actual reserva usuarios, sucursales y respaldos al administrador.
 
@@ -193,18 +201,25 @@ cd apps
 npm ci
 ```
 
-Si todavía no existen los archivos locales, copiar `admin/.env.example` a
-`admin/.env` y `clients/.env.example` a `clients/.env`. En ambos, configurar la URL
-para que coincida con el perfil del backend elegido:
+Ambas aplicaciones utilizan un único archivo `apps/.env`. Si todavía no existe,
+crearlo desde `apps`:
+
+```powershell
+Copy-Item .env.example .env
+```
+
+Configurar la URL para que coincida con el perfil del backend elegido:
 
 ```dotenv
 VITE_API_BASE_URL=https://localhost:7108/api
 ```
 
-Las plantillas utilizan el puerto `7290`, correspondiente al otro perfil de
+La plantilla utiliza el puerto `7290`, correspondiente al otro perfil de
 lanzamiento; ajustar el valor si se usa `https`. La variable anterior de clientes,
-`VITE_API_URL`, sigue admitiéndose como alternativa. En administración, completar
-también `VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` para cargar imágenes.
+`VITE_API_URL`, sigue admitiéndose como alternativa. Completar también
+`VITE_SUPABASE_URL` y `VITE_SUPABASE_ANON_KEY` en el mismo `apps/.env` para
+cargar imágenes desde administración. Reiniciar los servidores de desarrollo
+después de cambiar las variables.
 
 Desde `apps`, ejecutar cada aplicación en una terminal:
 

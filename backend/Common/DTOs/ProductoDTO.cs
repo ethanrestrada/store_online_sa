@@ -9,6 +9,7 @@
 
     public class ProductoAlterDTO : ProductoDTO
     {
+        public ProductoInventarioDTO? Inventario { get; set; }
         public string Descripcion { get; set; } = string.Empty;
         public string Sku { get; set; } = string.Empty;
         public int MarcaID { get; set; }
@@ -93,6 +94,7 @@
 
     public class MarcaPaginadaDTO : MarcaDTO
     {
+        public bool Activo { get; set; }
         public string ImagenUrl { get; set; } = string.Empty;
     }
 
@@ -165,6 +167,8 @@
         public int ProductoID { get; set; }
         public string Nombre { get; set; } = string.Empty;
         public string Mes { get; set; } = string.Empty;
+        public int NumeroMes { get; set; }
+        public int Anio { get; set; }
         public int CantidadVendida { get; set; }
     }
 

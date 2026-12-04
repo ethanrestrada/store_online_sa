@@ -1,3 +1,4 @@
+import { getEmployeeSession } from "@store/auth";
 import {
   initialForm,
   validateForm,
@@ -15,9 +16,7 @@ import {
   useUpdateProductoMutation,
 } from "../../api/productosApi";
 import {
-  useCreateInventarioMutation,
   useGetInventarioProductoSucursalQuery,
-  useUpdateInventarioMutation,
 } from "../../api/inventariosApi";
 import ObjectForm from "../../components/collection/ObjectForm";
 import IconModal from "../../components/IconModal";
@@ -28,8 +27,7 @@ import FormLoader from "../../components/FormLoader";
 
 function ProductoForm() {
   const { id } = useParams();
-  const user = JSON.parse(localStorage.getItem("user"));
-  const sucursalID = user?.sucursal.sucursalID;
+  const sucursalID = getEmployeeSession()?.branchId;
 
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -38,18 +36,20 @@ function ProductoForm() {
   const [isReset, setIsReset] = useState(false);
   const isEditPage = Boolean(id && location.pathname.includes("/edit"));
 
-  const { data: categorias = [] } = useGetCategoriasQuery();
-  const { data: marcas = [] } = useGetMarcasQuery();
+  const { data: categorias = [] } = useGetCategoriasQuery(undefined, { refetchOnMountOrArgChange: true });
+  const { data: marcas = [] } = useGetMarcasQuery(undefined, { refetchOnMountOrArgChange: true });
   const {
-    data: inventario = {},
+    data: inventario,
     isLoading: isLoadingInventario,
+    isError: inventoryError,
     refetch: refetchInventario,
   } = useGetInventarioProductoSucursalQuery(
     { productoID: id, sucursalID },
     { skip: !id }
   );
   const {
-    data: productoEdit = {},
+    data: productoEdit,
+    isError: productError,
     isLoading,
     refetch,
   } = useGetProductoByIdQuery(id, {
@@ -58,11 +58,9 @@ function ProductoForm() {
 
   const [updateProducto] = useUpdateProductoMutation();
   const [createProducto] = useCreateProductoMutation();
-  const [createInventario] = useCreateInventarioMutation();
-  const [updateInventario] = useUpdateInventarioMutation();
 
   const initialValues = useMemo(() => {
-    if (!productoEdit || !inventario || isLoading || isLoadingInventario)
+    if (!id || !productoEdit || isLoading || isLoadingInventario)
       return initialForm;
 
     return {
@@ -74,12 +72,13 @@ function ProductoForm() {
       marcaID: productoEdit.marca?.marcaID || 0,
       categoriaProductoID: productoEdit.categoria?.categoriaID || 0,
       imagePreview: productoEdit.imagenUrl,
-      inventario: inventario.stock || 0,
-      inventarioID: inventario.inventarioID || 0,
+      imagenUrl: productoEdit.imagenUrl,
+      inventario: inventario?.stock ?? 0,
+      inventarioID: inventario?.inventarioID ?? 0,
     };
-  }, [productoEdit, inventario, isLoading, isLoadingInventario]);
+  }, [id, productoEdit, inventario, isLoading, isLoadingInventario]);
 
-  const selectFields = getSelectFields(marcas, categorias, productoEdit);
+  const selectFields = getSelectFields(marcas, categorias, productoEdit || {});
 
   const onSubmit = async (form) => {
     try {
@@ -96,22 +95,7 @@ function ProductoForm() {
           form.imagePreview = imagenUrl;
         }
 
-        if (form.inventarioID > 0) {
-          await updateInventario([
-            {
-              inventarioID: form.inventarioID,
-              stock: form.inventario,
-            },
-          ]);
-        } else {
-          await createInventario([
-            {
-              productoID: id,
-              sucursalID,
-              stock: form.inventario,
-            },
-          ]);
-        }
+        producto.inventario = { sucursalID, stock: Number(form.inventario) };
 
         await updateProducto({ id, ...producto }).unwrap();
         refetch();
@@ -127,26 +111,29 @@ function ProductoForm() {
         producto.inventarios = [
           {
             sucursalID,
-            stock: form.inventario,
+            stock: Number(form.inventario),
           },
         ];
 
         await createProducto(producto).unwrap();
         Object.assign(form, initialForm);
-        setIsReset(true);
+        setIsReset(prev => !prev);
       }
 
       setIsSuccess(true);
     } catch (err) {
       console.error("Error:", err);
-      setModalMessage(err.message || "Error al agregar el producto.");
+      setModalMessage(err.data?.mensaje || err.message || "Error al agregar el producto.");
       setShowModal(true);
     } finally {
       setIsLoadingAction(false);
     }
   };
 
-  if (isLoading || isLoadingInventario || !productoEdit) {
+  if (productError || inventoryError) return <p role="alert">No se pudo consultar el producto o su inventario.
+    <button onClick={() => { refetch(); refetchInventario(); }}>Reintentar</button></p>;
+
+  if (isLoading || isLoadingInventario || (id && !productoEdit)) {
     return <Loader />;
   }
 
@@ -162,6 +149,7 @@ function ProductoForm() {
         selectFields={selectFields}
         imageConfig={true}
         isReset={isReset}
+        disabled={isLoadingAction}
       />
       {isLoadingAction && <FormLoader />}
       {showModal && (

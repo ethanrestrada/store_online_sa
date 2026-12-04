@@ -1,8 +1,9 @@
+import QueryError from "../../components/QueryError";
 import { useGetLogsQuery } from "../../api/logsApi";
 import SelectMenu from "../../components/form/SelectMenu";
 import Loader from "../../components/Loader";
 import {
-  initialFilter,
+  getInitialFilter,
   // buildRow,
   filtroRapido,
   headers,
@@ -19,18 +20,21 @@ import {
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 
 function LogCollection() {
-  const [filtros, setFiltros] = useState(initialFilter);
+  const [filtros, setFiltros] = useState(getInitialFilter);
   const [isReset, setIsReset] = useState(false);
 
   const {
-    data = {
+    currentData: data = {
       items: [],
       totalCount: 0,
       pageNumber: 1,
       pageSize: 10,
       totalPages: 1,
     },
-    isLoading,
+    isFetching,
+    isError,
+    error,
+    refetch,
   } = useGetLogsQuery(filtros, { refetchOnMountOrArgChange: true });
 
   useEffect(() => {
@@ -38,7 +42,7 @@ function LogCollection() {
   }, [isReset]);
 
   const handleResetFilters = () => {
-    setFiltros(initialFilter);
+    setFiltros(getInitialFilter());
     setIsReset(true);
   };
 
@@ -85,7 +89,7 @@ function LogCollection() {
         </div>
       </div>
       <div className="collection-content">
-        {isLoading ? (
+        {isError ? <QueryError message="No se pudieron cargar los logs." error={error} retry={refetch} /> : isFetching ? (
           <Loader />
         ) : (
           <div className="collection-table" role="region" tabIndex="0">
@@ -125,7 +129,7 @@ function LogCollection() {
       </div>
       <div className="collection-nav">
         <button
-          disabled={filtros.pageNumber === 1}
+          disabled={isFetching || isError || filtros.pageNumber <= 1}
           onClick={() =>
             setFiltros((prev) => ({ ...prev, pageNumber: prev.pageNumber - 1 }))
           }
@@ -144,7 +148,7 @@ function LogCollection() {
         )}
 
         <button
-          disabled={filtros.pageNumber === data.totalPages}
+          disabled={isFetching || isError || filtros.pageNumber >= Math.max(1, data.totalPages)}
           onClick={() =>
             setFiltros((prev) => ({ ...prev, pageNumber: prev.pageNumber + 1 }))
           }

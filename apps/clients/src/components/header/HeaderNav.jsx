@@ -53,7 +53,7 @@ function HeaderNav({ categories = [], height, headerHeight }) {
               )
               .map((el) => (
                 <li key={el.categoriaProductoID}>
-                  <Link to={`collections/${el.nombre}`}>{el.nombre}</Link>
+                  <Link to={`/collections/${encodeURIComponent(el.nombre)}`}>{el.nombre}</Link>
                 </li>
               ))}
           </>

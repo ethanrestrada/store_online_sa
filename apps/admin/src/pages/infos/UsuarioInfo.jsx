@@ -1,3 +1,4 @@
+import QueryError from "../../components/QueryError";
 import { useParams } from "react-router-dom";
 import Loader from "../../components/Loader";
 import ObjectInfo from "../../components/collection/ObjectInfo";
@@ -6,15 +7,17 @@ import { useGetUsuarioByIdQuery } from "../../api/usuariosApi";
 function UsuarioInfo() {
   const { id } = useParams();
 
-  const { data: usuario = {}, isLoading } = useGetUsuarioByIdQuery(id, {
+  const { currentData: usuario, isFetching, isError, error, refetch } = useGetUsuarioByIdQuery(id, {
     skip: !id,
+    refetchOnMountOrArgChange: true,
   });
 
-  if (isLoading) return <Loader />;
+  if (isFetching) return <Loader />;
+  if (isError || !usuario) return <QueryError error={error} retry={id ? refetch : undefined} />;
 
   const mainFields = [
     [
-      { label: "Rol del sistema", value: usuario.rol.nombre },
+      { label: "Rol del sistema", value: usuario.rol?.nombre ?? "Sin rol" },
       {
         label: "Nombre de usuario",
         value: usuario.nombreUsuario,

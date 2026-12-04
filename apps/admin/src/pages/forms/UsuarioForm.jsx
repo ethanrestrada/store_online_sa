@@ -1,3 +1,5 @@
+import { employeePayload, passwordError } from "../../utils/maintenanceWorkflow";
+import { getEmployeeSession } from "@store/auth";
 import {
   initialForm,
   validateForm,
@@ -21,8 +23,7 @@ import FormLoader from "../../components/FormLoader";
 function UsuarioForm() {
   const { id } = useParams();
   const isEditPage = Boolean(id && location.pathname.includes("/edit"));
-  const user = JSON.parse(localStorage.getItem("user"));
-  const sucursalID = user?.sucursal.sucursalID;
+  const sucursalID = getEmployeeSession()?.branchId;
 
   const [showModal, setShowModal] = useState(false);
   const [modalMessage, setModalMessage] = useState("");
@@ -31,7 +32,8 @@ function UsuarioForm() {
   const [isReset, setIsReset] = useState(false);
 
   const {
-    data: usuarioEdit = {},
+    data: usuarioEdit,
+    isError,
     isLoading,
     refetch,
   } = useGetUsuarioByIdQuery(id, {
@@ -42,7 +44,7 @@ function UsuarioForm() {
   const [updateUsuario] = useUpdateUsuarioMutation();
 
   const initialValues = useMemo(() => {
-    if (!usuarioEdit || isLoading) return initialForm;
+    if (!id || !usuarioEdit || isLoading) return initialForm;
 
     return {
       ...initialForm,
@@ -52,57 +54,28 @@ function UsuarioForm() {
       imagePreview: usuarioEdit.imagenUrl,
       rolID: usuarioEdit.rol?.rolID || 0,
     };
-  }, [usuarioEdit, isLoading]);
+  }, [id, usuarioEdit, isLoading]);
 
-  const selectFields = getSelectFields(usuarioEdit.rol?.rolID);
+  const selectFields = getSelectFields(usuarioEdit?.rol?.rolID);
 
   const onSubmit = async (form) => {
-    let imagenUrl =
-      "https://nwsuezrjwffiuaftiwhj.supabase.co/storage/v1/object/public/iamges/usuarios/user.svg";
-
-    if (form.imagen instanceof File) {
-      console.log("subida");
-      imagenUrl = await uploadImage(form.imagen, "iamges", "usuarios");
-    }
-
-    delete form.imagen;
-    form.imagenUrl = imagenUrl;
-    form.sucursalID = sucursalID;
-
     try {
       setIsLoadingAction(true);
-
-      if (isEditPage) {
-        if (form.contrasena && form.contrasena.length < 6) {
-          setModalMessage("La nueva contraseña no puede ser menor a 6 digitos");
-          setShowModal(true);
-        }
-        await updateUsuario({ id, ...form }).unwrap();
-        refetch();
-      } else {
-        // Contraseña
-        if (!form.contrasena.trim()) {
-          setModalMessage("La contraseña es obligatoria.");
-          setShowModal(true);
-        } else if (form.contrasena.length < 6) {
-          setModalMessage("La contraseña no puede ser menor a 6 digitos");
-          setShowModal(true);
-        }
-
-        await createUsuario(form).unwrap();
-        Object.assign(form, initialForm);
-        setIsReset(true);
-      }
+      const payload = await employeePayload(form, isEditPage ? usuarioEdit : null, sucursalID, uploadImage);
+      if (isEditPage) { await updateUsuario({ id, ...payload }).unwrap(); refetch(); }
+      else { await createUsuario(payload).unwrap(); setIsReset(prev => !prev); }
       setIsSuccess(true);
-    } catch {
-      setModalMessage("Error al agregar el usuario.");
+    } catch (err) {
+      setModalMessage(err.data?.mensaje || err.message || "No se pudo guardar el usuario.");
       setShowModal(true);
     } finally {
       setIsLoadingAction(false);
     }
   };
 
-  if (isLoading || !usuarioEdit) {
+  if (isError) return <p role="alert">No se pudo consultar el usuario. <button onClick={refetch}>Reintentar</button></p>;
+
+  if (isLoading || (id && !usuarioEdit)) {
     return <Loader />;
   }
 
@@ -112,12 +85,13 @@ function UsuarioForm() {
         title="Usuario"
         fields={fields}
         initialForm={initialValues}
-        validateForm={validateForm}
+        validateForm={form => ({ ...validateForm(form), ...(passwordError(form.contrasena, isEditPage) ? { contrasena: passwordError(form.contrasena, isEditPage) } : {}) })}
         isEditPage={isEditPage}
         onSubmit={onSubmit}
         selectFields={selectFields}
         imageConfig={true}
         isReset={isReset}
+        disabled={isLoadingAction}
       />
       {isLoadingAction && <FormLoader />}
       {showModal && (

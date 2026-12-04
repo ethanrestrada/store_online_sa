@@ -43,6 +43,16 @@ public sealed class CarritoService(ICarritoRepository repository, ICommerceSessi
             .Append(new ProductoCantidadDTO { ProductoID = productoId, Cantidad = cantidad }));
     }
 
+    public Task<CarritoGetDTO> ImportarAsync(CarritoGuardarDTO request)
+    {
+        ArgumentNullException.ThrowIfNull(request);
+        var incoming = DocumentPricingService.Validar(request.Detalles, allowEmpty: true);
+        return ModificarAsync(cart => (cart?.Detalles ?? [])
+            .Select(d => new ProductoCantidadDTO { ProductoID = d.ProductoID, Cantidad = d.Cantidad })
+            .Concat(incoming).GroupBy(d => d.ProductoID)
+            .Select(g => new ProductoCantidadDTO { ProductoID = g.Key, Cantidad = g.Max(d => d.Cantidad) }));
+    }
+
     public Task EliminarProductoAsync(int productoId)
     {
         if (productoId <= 0) 

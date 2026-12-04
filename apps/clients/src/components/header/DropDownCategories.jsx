@@ -16,7 +16,7 @@ function DropDownCategories({
         return (
           <li key={el.categoriaProductoID}>
             <Link
-              to={`collections/${el.nombre}`}
+              to={`/collections/${encodeURIComponent(el.nombre)}`}
               onClick={() => setDisplayCategories(false)}
             >
               {el.nombre}

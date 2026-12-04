@@ -1,3 +1,4 @@
+import { promotionPayload } from "../../utils/maintenanceWorkflow";
 import { useParams } from "react-router-dom";
 import {
   initialForm,
@@ -8,9 +9,7 @@ import {
 } from "../../utils/promocionUtil";
 import { useMemo, useState } from "react";
 import {
-  useCreateProductoPromocionMutation,
   useCreatePromocionMutation,
-  useDesactivarProductoPromocionMutation,
   useGetProductosPromocionQuery,
   useGetPromocionByIdQuery,
   useUpdatePromocionMutation,
@@ -32,17 +31,18 @@ function PromocionForm() {
   const [busqueda, setBusqueda] = useState(null);
   const [isLoadingAction, setIsLoadingAction] = useState(false);
   const [isReset, setIsReset] = useState(false);
-  const [deletedProducts, setDeletedProducts] = useState([]);
 
   const {
     data: productos = [],
     isLoading: isLoadingProductos,
+    isError: productsError,
     refetch: refetchProductos,
   } = useGetProductosPromocionQuery(id, {
     skip: !id,
   });
   const {
-    data: promocionEdit = {},
+    data: promocionEdit,
+    isError: promotionError,
     isLoading,
     refetch,
   } = useGetPromocionByIdQuery(id, {
@@ -54,12 +54,9 @@ function PromocionForm() {
 
   const [createPromocion] = useCreatePromocionMutation();
   const [updatePromocion] = useUpdatePromocionMutation();
-  const [createProductoPromocion] = useCreateProductoPromocionMutation();
-  const [desactivarProductoPromocion] =
-    useDesactivarProductoPromocionMutation();
 
   const initialValues = useMemo(() => {
-    if (!promocionEdit || !productos || isLoading || isLoadingProductos)
+    if (!id || !promocionEdit || !productos || isLoading || isLoadingProductos)
       return initialForm;
 
     return {
@@ -81,9 +78,9 @@ function PromocionForm() {
         elementoID: p.productoID,
       })),
     };
-  }, [promocionEdit, productos, isLoading, isLoadingProductos]);
+  }, [id, promocionEdit, productos, isLoading, isLoadingProductos]);
 
-  const selectFields = getSelectFields(promocionEdit.tipoDescuento);
+  const selectFields = getSelectFields(promocionEdit?.tipoDescuento);
 
   const onSubmit = async (form) => {
     if (
@@ -97,51 +94,27 @@ function PromocionForm() {
 
     try {
       setIsLoadingAction(true);
-      let { detalles, ...rest } = form;
-      let promocion = {
-        ...rest,
-        fechaInicio: new Date(`${rest.fechaInicio}T00:00:00`).toISOString(),
-        fechaFin: new Date(`${rest.fechaFin}T00:00:00`).toISOString(),
-      };
-
+      const promocion = promotionPayload(form);
       if (isEditPage) {
-        let productosNuevos = detalles
-          .filter((p) => p.id === undefined)
-          .map((p) => ({
-            promocionID: id,
-            productoID: p.elementoID,
-          }));
-
-        if (productosNuevos.length > 0) {
-          await createProductoPromocion(productosNuevos).unwrap();
-        }
-
-        if (deletedProducts.length > 0) {
-          await desactivarProductoPromocion(deletedProducts).unwrap();
-        }
         await updatePromocion({ id, ...promocion }).unwrap();
-
-        setDeletedProducts([]);
-        refetch();
-        refetchProductos();
+        refetch(); refetchProductos();
       } else {
-        promocion.productos = detalles.map((p) => ({
-          productoID: p.elementoID,
-        }));
         await createPromocion(promocion).unwrap();
-        Object.assign(form, initialForm);
-        setIsReset(true);
+        setIsReset(prev => !prev);
       }
       setIsSuccess(true);
     } catch (err) {
-      setModalMessage(err.message || "Error al agregar el producto.");
+      setModalMessage(err.data?.mensaje || err.message || "Error al agregar el producto.");
       setShowModal(true);
     } finally {
       setIsLoadingAction(false);
     }
   };
 
-  if (isLoading || isLoadingProductos || !promocionEdit) {
+  if (productsError || promotionError) return <p role="alert">No se pudo consultar la promoción o sus productos.
+    <button onClick={() => { refetch(); refetchProductos(); }}>Reintentar</button></p>;
+
+  if (isLoading || isLoadingProductos || (id && !promocionEdit)) {
     return <Loader />;
   }
 
@@ -161,11 +134,11 @@ function PromocionForm() {
             elementoID: p.productoID,
             nombre: p.nombre,
           })),
-          setDeletedProducts: setDeletedProducts,
         }}
         imageConfig={false}
         handleBusqueda={(s) => setBusqueda(s)}
         isReset={isReset}
+        disabled={isLoadingAction}
       />
       {isLoadingAction && <FormLoader />}
       {showModal && (

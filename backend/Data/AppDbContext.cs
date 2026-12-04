@@ -33,6 +33,7 @@ namespace Data
         public DbSet<Carrito> Carritos { get; set; } = null!;
         // Cotizaciones
         public DbSet<Cotizacion> Cotizaciones { get; set; } = null!;
+        public DbSet<Entities.Pedidos.Pedido> Pedidos { get; set; } = null!;
 
         public AppDbContext(DbContextOptions<AppDbContext> options)
             : base(options) { }
@@ -50,6 +51,21 @@ namespace Data
 
         protected override void OnModelCreating(ModelBuilder modelBuilder)
         {
+            var pedido = modelBuilder.Entity<Entities.Pedidos.Pedido>();
+            pedido.ToTable("pedido", t => {
+                t.HasCheckConstraint("ck_pedido_estado", "estado IN ('PENDIENTE', 'CONVERTIDO', 'ANULADO')");
+                t.HasCheckConstraint("ck_pedido_total", "total_estimado >= 0");
+            });
+            pedido.HasIndex(p => new { p.ClienteID, p.SolicitudID }).IsUnique();
+            pedido.HasIndex(p => p.VentaID).IsUnique();
+            pedido.HasOne(p => p.Cliente).WithMany().HasForeignKey(p => p.ClienteID).OnDelete(DeleteBehavior.Restrict);
+            pedido.HasOne(p => p.Sucursal).WithMany().HasForeignKey(p => p.SucursalID).OnDelete(DeleteBehavior.Restrict);
+            pedido.HasOne(p => p.Venta).WithMany().HasForeignKey(p => p.VentaID).OnDelete(DeleteBehavior.Restrict);
+            pedido.HasMany(p => p.Detalles).WithOne().HasForeignKey(p => p.PedidoID);
+            var detalle = modelBuilder.Entity<Entities.Pedidos.DetallePedido>();
+            detalle.ToTable("detalle_pedido", t => t.HasCheckConstraint("ck_detalle_pedido_cantidad", "cantidad > 0"));
+            detalle.HasIndex(d => new { d.PedidoID, d.ProductoID }).IsUnique();
+            detalle.HasOne<Producto>().WithMany().HasForeignKey(d => d.ProductoID).OnDelete(DeleteBehavior.Restrict);
             modelBuilder.Entity<Inventario>().HasIndex(i => new { i.ProductoID, i.SucursalID }).IsUnique();
             modelBuilder.Entity<Venta>().HasIndex(v => v.Serie).IsUnique();
             modelBuilder.Entity<Traslado>().HasIndex(t => t.Serie).IsUnique();

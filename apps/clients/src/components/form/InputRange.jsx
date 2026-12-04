@@ -1,42 +1,14 @@
-import React, { useState, useEffect, useRef } from "react";
 import "./InputRange.css";
 
 function InputRange({ minValue = 0, maxValue = 10000, onChange }) {
-  const [minPrice, setMinPrice] = useState(minValue);
-  const [maxPrice, setMaxPrice] = useState(maxValue);
+  const minPrice = minValue;
+  const maxPrice = maxValue;
   const priceGap = 1000;
   const maxRange = 10000;
-  const rangeRef = useRef(null);
-
-  const handlePriceInputChange = (e, type) => {
-    const value = parseInt(e.target.value) || 0;
-    if (type === "min") {
-      if (maxPrice - value >= priceGap) setMinPrice(value);
-    } else {
-      if (value - minPrice >= priceGap && value <= maxRange) setMaxPrice(value);
-    }
-  };
-
-  useEffect(() => {
-    if (rangeRef.current) {
-      const leftPercent = (minPrice / maxRange) * 100;
-      const rightPercent = 100 - (maxPrice / maxRange) * 100;
-      rangeRef.current.style.left = `${leftPercent}%`;
-      rangeRef.current.style.right = `${rightPercent}%`;
-    }
-
-    if (onChange) onChange(minPrice, maxPrice);
-  }, [minPrice, maxPrice]);
-
-  const handleRangeChange = (e, type) => {
-    const value = parseInt(e.target.value);
-    if (type === "min") {
-      if (maxPrice - value < priceGap) setMinPrice(maxPrice - priceGap);
-      else setMinPrice(value);
-    } else {
-      if (value - minPrice < priceGap) setMaxPrice(minPrice + priceGap);
-      else setMaxPrice(value);
-    }
+  const handleRangeChange = (event, type) => {
+    const value = Number(event.target.value);
+    if (type === "min") onChange(Math.max(0, Math.min(value, maxPrice - priceGap)), maxPrice);
+    else onChange(minPrice, Math.min(maxRange, Math.max(value, minPrice + priceGap)));
   };
 
   const formatearPrecio = (precio) => {
@@ -52,12 +24,13 @@ function InputRange({ minValue = 0, maxValue = 10000, onChange }) {
       <span className="range-title">Precio</span>
       <div className="space"></div>
       <div className="slider">
-        <div className="progress" ref={rangeRef}></div>
+        <div className="progress" style={{ left: `${minPrice / maxRange * 100}%`, right: `${100 - maxPrice / maxRange * 100}%` }}></div>
       </div>
       <div className="range-input">
         <input
           type="range"
           className="range-min"
+          aria-label="Precio mínimo"
           min="0"
           max={maxRange}
           value={minPrice}
@@ -67,6 +40,7 @@ function InputRange({ minValue = 0, maxValue = 10000, onChange }) {
         <input
           type="range"
           className="range-max"
+          aria-label="Precio máximo"
           min="0"
           max={maxRange}
           value={maxPrice}
@@ -85,13 +59,13 @@ function InputRange({ minValue = 0, maxValue = 10000, onChange }) {
           <input
             type="number"
             value={minPrice}
-            onChange={(e) => handlePriceInputChange(e, "min")}
+
             readOnly
           />
           <input
             type="number"
             value={maxPrice}
-            onChange={(e) => handlePriceInputChange(e, "max")}
+
             readOnly
           />
         </div>

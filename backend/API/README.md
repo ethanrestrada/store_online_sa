@@ -110,7 +110,11 @@ el archivo local o el despliegue:
 "Backup": {
   "Enabled": true,
   "PgDumpPath": "pg_dump",
-  "TimeoutSeconds": 120
+  "TimeoutSeconds": 120,
+  "Schedule": {
+    "Enabled": false,
+    "IntervalMinutes": 1440
+  }
 }
 ```
 
@@ -125,6 +129,23 @@ El archivo es formato custom `.backup`, se restaura con `pg_restore`, tiene nomb
 Business y el adaptador Supabase en API. Los temporales de cada ejecución se
 eliminan al terminar. Las pruebas verifican exportación y restauración real; no
 suben archivos al proyecto Supabase del usuario.
+
+`POST /api/backup/ejecutar` está reservado al administrador y devuelve un objeto
+JSON con `mensaje` después de completar exportación y almacenamiento. Si hay otro
+respaldo en este proceso devuelve 409; si está deshabilitado o supera el tiempo
+límite devuelve 503. La cancelación HTTP se transmite al exportador y a la subida.
+
+Para programar, habilita también `Backup:Schedule:Enabled`. `IntervalMinutes`
+admite 1–43200 y usa 1440 por defecto. Un servicio de fondo espera ese intervalo
+desde el arranque y después de cada ejecución; registra éxito/fallo y continúa en
+el siguiente intervalo. No ejecuta inmediatamente al iniciar ni acumula trabajos
+perdidos. Requiere que la API esté activa y reinicia el intervalo al reiniciar.
+El bloqueo es por proceso: en un despliegue con réplicas, habilita la programación
+en una sola instancia. No es un planificador distribuido ni persistente.
+
+Las dos opciones están desactivadas por defecto. La configuración se lee al
+arrancar; reinicia la API tras modificarla. No se registra una tarea en Hangfire;
+se utiliza el servicio de fondo de ASP.NET Core sin nuevas dependencias.
 
 ## Validación
 

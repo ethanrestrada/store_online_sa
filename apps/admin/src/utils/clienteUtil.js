@@ -77,7 +77,7 @@ export const fields = [
     label: "Contraseña",
     iconName: "lock",
     name: "contrasena",
-    type: "text",
+    type: "password",
   },
 ];
 

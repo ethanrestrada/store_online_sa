@@ -1,3 +1,6 @@
+import { mantenimientoApi } from "./mantenimientoApi";
+import { cotizacionesApi } from "./cotizacionesApi";
+import { pedidosApi } from "./pedidosApi";
 import { configureStore } from "@reduxjs/toolkit";
 import { productosApi } from "../api/productosApi";
 import { loginApi } from "./loginApi";
@@ -15,6 +18,9 @@ import { backupApi } from "./backupApi";
 
 export const store = configureStore({
   reducer: {
+    [mantenimientoApi.reducerPath]: mantenimientoApi.reducer,
+    [cotizacionesApi.reducerPath]: cotizacionesApi.reducer,
+    [pedidosApi.reducerPath]: pedidosApi.reducer,
     [loginApi.reducerPath]: loginApi.reducer,
     [productosApi.reducerPath]: productosApi.reducer,
     [marcasApi.reducerPath]: marcasApi.reducer,
@@ -31,6 +37,9 @@ export const store = configureStore({
   },
   middleware: (getDefaultMiddleware) =>
     getDefaultMiddleware().concat(
+      mantenimientoApi.middleware,
+      cotizacionesApi.middleware,
+      pedidosApi.middleware,
       loginApi.middleware,
       productosApi.middleware,
       marcasApi.middleware,
@@ -46,3 +55,11 @@ export const store = configureStore({
       backupApi.middleware
     ),
 });
+
+export function resetApiCaches() {
+  for (const api of [mantenimientoApi, cotizacionesApi, pedidosApi, loginApi, productosApi, marcasApi, categoriasApi,
+    sucursalesApi, clientesApi, promocionesApi, usuariosApi, inventariosApi,
+    ventasApi, logsApi, trasladosApi, backupApi]) {
+    store.dispatch(api.util.resetApiState());
+  }
+}

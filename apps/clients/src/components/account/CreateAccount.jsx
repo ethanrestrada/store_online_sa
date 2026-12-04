@@ -1,9 +1,10 @@
+import { saveCustomerSession } from "../../utils/customerSession";
 import { Link, useNavigate } from "react-router-dom";
 import useForm from "../../hooks/useForm";
 import { initialFormCreate, validateFormCreate } from "../../utils/clienteUtil";
 import FormControl from "../form/FormControl";
 import "./CreateAccount.css";
-import { clientesApi, useCreateClienteMutation } from "../../api/clientesApi";
+import { useCreateClienteMutation } from "../../api/clientesApi";
 import { useDispatch } from "react-redux";
 import { useState } from "react";
 import Loader from "../Loader";
@@ -18,9 +19,7 @@ function CreateAccount() {
     try {
       setSubmitError("");
       const result = await createCliente(formData).unwrap();
-      localStorage.setItem("token", result.token);
-      localStorage.setItem("user", JSON.stringify(result.usuario));
-      dispatch(clientesApi.util.resetApiState());
+      saveCustomerSession(result, dispatch);
       navigate("/account-info", { replace: true });
     } catch {
       setSubmitError("No se pudo crear la cuenta. Revisa los datos e intenta nuevamente.");

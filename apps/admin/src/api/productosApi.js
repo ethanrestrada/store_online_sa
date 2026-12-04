@@ -88,10 +88,13 @@ export const productosApi = createApi({
         return `/productos/bajo-stock?${params.toString()}`;
       },
     }),
+    getClientesFrecuentes: builder.query({ query: args => `/reportes/clientes-frecuentes?${new URLSearchParams(Object.entries(args).filter(([, value]) => value !== null && value !== undefined && value !== ""))}` }),
+    getComprasReporte: builder.query({ query: args => `/reportes/compras?${new URLSearchParams(Object.entries(args).filter(([, value]) => value !== null && value !== undefined && value !== ""))}` }),
     getReporteMensual: builder.query({
-      query: ({ mes = null, sucursalId = null } = {}) => {
+      query: ({ mes = null, anio, sucursalId = null } = {}) => {
         const params = new URLSearchParams();
         if (mes) params.append("mes", mes);
+        if (anio) params.append("anio", anio);
         if (sucursalId) params.append("sucursalId", sucursalId);
         return `/productos/reporte-mensual?${params.toString()}`;
       },
@@ -110,4 +113,6 @@ export const {
   useGetTopVendidosQuery,
   useGetBajoStockQuery,
   useGetReporteMensualQuery,
+  useGetClientesFrecuentesQuery,
+  useGetComprasReporteQuery,
 } = productosApi;

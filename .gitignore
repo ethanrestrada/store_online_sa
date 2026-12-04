@@ -13,6 +13,8 @@
 *.userprefs
 *.suo
 
+Temp
+
 ## Configuration & Sensitive files
 appsettings.Development.json
 appsettings.Production.json

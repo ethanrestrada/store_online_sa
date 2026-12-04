@@ -34,12 +34,16 @@ builder.Services.AddControllers(options => options.Filters.Add<BusinessException
         options.JsonSerializerOptions.ReferenceHandler = System.Text.Json.Serialization.ReferenceHandler.IgnoreCycles;
     });
 
-//builder.Services.AddSingleton<BackupService>();
+builder.Services.AddSingleton<BackupExecutionLock>();
+builder.Services.AddSingleton(API.Backups.BackupScheduleOptions.Read(builder.Configuration));
+builder.Services.AddSingleton(TimeProvider.System);
+builder.Services.AddHostedService<API.Backups.BackupScheduler>();
 builder.Services.AddScoped<Common.Interfaces.IDatabaseBackupExporter, Data.Backups.PostgresBackupExporter>();
 builder.Services.AddScoped<IBackupService>(provider => new BackupService(
     provider.GetRequiredService<Common.Interfaces.IDatabaseBackupExporter>(),
     provider.GetRequiredService<IBackupStorage>(),
-    builder.Configuration["Backup:Enabled"]?.Equals("true", StringComparison.OrdinalIgnoreCase) == true));
+    builder.Configuration["Backup:Enabled"]?.Equals("true", StringComparison.OrdinalIgnoreCase) == true,
+    provider.GetRequiredService<BackupExecutionLock>()));
 builder.Services.AddScoped<IBackupStorage, API.Storage.SupabaseBackupStorage>();
 
 builder.Services.AddEndpointsApiExplorer();

@@ -5,6 +5,9 @@ export const usuariosApi = createApi({
   reducerPath: "usuariossApi",
   baseQuery,
   endpoints: (builder) => ({
+    getPerfil: builder.query({
+      query: () => "/usuarios/actual",
+    }),
     getUsuarios: builder.query({
       query: ({
         pageNumber = 1,
@@ -48,6 +51,7 @@ export const usuariosApi = createApi({
 });
 
 export const {
+  useGetPerfilQuery,
   useGetUsuariosQuery,
   useGetUsuarioByIdQuery,
   useCreateUsuarioMutation,

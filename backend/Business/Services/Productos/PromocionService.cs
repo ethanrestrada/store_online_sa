@@ -12,9 +12,11 @@ namespace Business.Services.Productos
     {
         private readonly IPromocionQueries _queries;
         private readonly IPromocionRepository _repository;
+        private readonly Data.Repositories.Interfaces.ICommerceSession _store;
 
-        public PromocionService(IPromocionRepository repository, IPromocionQueries queries)
+        public PromocionService(IPromocionRepository repository, IPromocionQueries queries, Data.Repositories.Interfaces.ICommerceSession store)
         {
+            _store = store;
             _queries = queries;
             _repository = repository;
         }
@@ -51,6 +53,7 @@ namespace Business.Services.Productos
 
         public async Task ActualizarAsync(int id, PromocionDTO promocionDto)
         {
+            await _store.ExecuteAsync(async () => {
             if (id <= 0)
                 throw new ArgumentException("El ID de la Promoción debe ser un número entero positivo.");
             
@@ -74,6 +77,13 @@ namespace Business.Services.Productos
 
             await _repository.ActualizarAsync(promocion);
 
+            if (promocionDto.Productos is not null) {
+                var ids = promocionDto.Productos.Select(p => p?.ProductoID ?? 0).ToArray();
+                if (ids.Length > 100 || ids.Any(key => key <= 0) || ids.Distinct().Count() != ids.Length)
+                    throw new ArgumentException("Indique hasta 100 productos válidos sin repetir.");
+                await _repository.ReemplazarProductosAsync(id, ids);
+            }
+            });
         }
 
         public async Task ActivarAsync(int id)

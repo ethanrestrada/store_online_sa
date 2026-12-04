@@ -9,7 +9,7 @@ public interface ICotizacionService
     Task<CotizacionGetDTO> AgregarDesdeCarritoAsync(int sucursalId);
     Task<CotizacionGetDTO> ObtenerPorIdAsync(int id);
     Task<PagedResult<CotizacionListadoDTO>> ObtenerTodasAsync(int? clienteId, int? sucursalId,
-        string? estado, int pageNumber, int pageSize);
+        string? estado, int pageNumber, int pageSize, DocumentoFiltrosDTO? filtros = null);
     Task<CotizacionGetDTO> ActualizarAsync(int id, CotizacionPutDTO request);
     Task<CotizacionGetDTO> CambiarEstadoAsync(int id, string estado);
 }

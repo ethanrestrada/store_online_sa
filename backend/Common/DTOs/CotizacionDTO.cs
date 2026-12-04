@@ -45,6 +45,8 @@ public sealed class CotizacionDetalleDTO
 
 public sealed class CotizacionListadoDTO
 {
+    public string NombreCliente { get; set; } = string.Empty;
+    public string NombreSucursal { get; set; } = string.Empty;
     public int CotizacionID { get; set; }
     public int ClienteID { get; set; }
     public int SucursalID { get; set; }

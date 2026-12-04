@@ -80,11 +80,12 @@ public sealed class CotizacionService(ICotizacionRepository repository, ICarrito
     }
 
     public Task<PagedResult<CotizacionListadoDTO>> ObtenerTodasAsync(int? clienteId, int? sucursalId,
-        string? estado, int pageNumber, int pageSize)
+        string? estado, int pageNumber, int pageSize, DocumentoFiltrosDTO? filtros = null)
     {
         ValidarActor();
         
         Pagination.Validate(pageNumber, pageSize);
+        filtros?.Validar();
         
         if (clienteId is <= 0 || sucursalId is <= 0) 
             throw new ArgumentException("Cliente y sucursal deben ser positivos.");
@@ -99,7 +100,7 @@ public sealed class CotizacionService(ICotizacionRepository repository, ICarrito
         
         var normalized = string.IsNullOrWhiteSpace(estado) ? null : EstadoValido(estado);
         
-        return repository.ObtenerPaginadasAsync(clienteId, sucursalId, normalized, pageNumber, pageSize);
+        return repository.ObtenerPaginadasAsync(clienteId, sucursalId, normalized, pageNumber, pageSize, filtros);
     }
 
     public async Task<CotizacionGetDTO> ActualizarAsync(int id, CotizacionPutDTO request)

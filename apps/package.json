@@ -21,7 +21,7 @@
     "preview:clients": "npm run preview --workspace=store-online-clients --",
     "lint": "npm run lint:shared && npm run lint --workspaces --if-present",
     "lint:shared": "eslint packages",
-    "test": "node --test packages/auth/test/*.test.js packages/utils/test/*.test.js"
+    "test": "node --test packages/auth/test/*.test.js packages/utils/test/*.test.js admin/test/*.test.js clients/test/*.test.js"
   },
   "devDependencies": {
     "@eslint/js": "^9.36.0",

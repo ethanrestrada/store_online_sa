@@ -1,0 +1,237 @@
+.pedidos-client-container {
+  max-width: 1050px;
+  width: 92%;
+  margin: 0 auto;
+  padding: 2rem 0 4rem;
+  display: flex;
+  flex-direction: column;
+  gap: 1.25rem;
+}
+
+.pedidos-client-header {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 1rem;
+  padding-bottom: 1rem;
+  border-bottom: 1px solid #e2e8f0;
+}
+
+.pedidos-client-header h1 {
+  font-size: 1.75rem;
+  color: #1e293b;
+}
+
+.pedidos-client-subtitle {
+  color: #475569;
+  font-size: 0.92rem;
+  line-height: 1.5;
+}
+
+.pedidos-client-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  padding: 0.55rem 1rem;
+  border-radius: 6px;
+  background-color: #f1f5f9;
+  color: #1e293b;
+  border: 1px solid #cbd5e1;
+  text-decoration: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+}
+
+.pedidos-client-back:hover {
+  background-color: #e2e8f0;
+}
+
+.pedidos-client-list {
+  display: flex;
+  flex-direction: column;
+  gap: 1rem;
+}
+
+.pedidos-client-card {
+  background: #ffffff;
+  border: 1px solid #e2e8f0;
+  border-radius: 10px;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.06);
+  padding: 1.25rem 1.5rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.85rem;
+}
+
+.pedidos-client-card-top {
+  display: flex;
+  flex-wrap: wrap;
+  justify-content: space-between;
+  align-items: center;
+  gap: 0.75rem;
+  padding-bottom: 0.75rem;
+  border-bottom: 1px solid #f1f5f9;
+}
+
+.pedidos-client-card-top h2 {
+  font-size: 1.1rem;
+  color: #1e293b;
+}
+
+.pedidos-client-badge {
+  display: inline-block;
+  padding: 0.25rem 0.7rem;
+  border-radius: 999px;
+  font-size: 0.78rem;
+  font-weight: 600;
+  background: #f1f5f9;
+  color: #334155;
+}
+
+.pedidos-client-badge--pendiente {
+  background: #fef3c7;
+  color: #92400e;
+}
+
+.pedidos-client-badge--convertido {
+  background: #dcfce7;
+  color: #166534;
+}
+
+.pedidos-client-badge--anulado {
+  background: #fee2e2;
+  color: #991b1b;
+}
+
+.pedidos-client-meta {
+  font-size: 0.94rem;
+  color: #334155;
+}
+
+.pedidos-client-details summary {
+  cursor: pointer;
+  color: #2a5481;
+  font-weight: 500;
+  font-size: 0.92rem;
+  padding: 0.25rem 0;
+}
+
+.pedidos-client-details ul {
+  list-style: none;
+  margin-top: 0.5rem;
+  background: #f8fafc;
+  border-radius: 6px;
+  padding: 0.75rem 1rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.35rem;
+  font-size: 0.9rem;
+  color: #334155;
+}
+
+.pedidos-client-processed {
+  font-size: 0.9rem;
+  color: #166534;
+  background: #f0fdf4;
+  border: 1px solid #bbf7d0;
+  border-radius: 6px;
+  padding: 0.5rem 0.75rem;
+}
+
+.pedidos-client-btn {
+  align-self: flex-start;
+  padding: 0.55rem 1.05rem;
+  border-radius: 6px;
+  border: none;
+  font-size: 0.9rem;
+  font-weight: 500;
+  cursor: pointer;
+  background-color: #2a5481;
+  color: #ffffff;
+}
+
+.pedidos-client-btn:hover:not(:disabled) {
+  background-color: #1e3f63;
+}
+
+.pedidos-client-btn:disabled {
+  opacity: 0.55;
+  cursor: not-allowed;
+}
+
+.pedidos-client-btn-danger {
+  background-color: #dc2626;
+}
+
+.pedidos-client-btn-danger:hover:not(:disabled) {
+  background-color: #b91c1c;
+}
+
+.pedidos-client-alert {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background-color: #fef2f2;
+  border: 1px solid #fecaca;
+  color: #b91c1c;
+  font-size: 0.92rem;
+}
+
+.pedidos-client-status {
+  padding: 0.85rem 1rem;
+  border-radius: 8px;
+  background-color: #eff6ff;
+  border: 1px solid #bfdbfe;
+  color: #1e40af;
+  font-size: 0.92rem;
+}
+
+.pedidos-client-empty {
+  padding: 2.5rem 1.5rem;
+  text-align: center;
+  color: #64748b;
+  background: #f8fafc;
+  border: 1px dashed #cbd5e1;
+  border-radius: 10px;
+}
+
+.pedidos-client-nav {
+  display: flex;
+  justify-content: flex-end;
+  align-items: center;
+  gap: 0.75rem;
+  padding: 0.85rem 1rem;
+  background-color: #f8fafc;
+  border: 1px solid #e2e8f0;
+  border-radius: 8px;
+}
+
+.pedidos-client-nav button {
+  padding: 0.45rem 0.9rem;
+  border-radius: 6px;
+  border: 1px solid #cbd5e1;
+  background: #ffffff;
+  color: #2a5481;
+  font-weight: 500;
+  cursor: pointer;
+}
+
+.pedidos-client-nav button:hover:not(:disabled) {
+  background: #2a5481;
+  color: #ffffff;
+  border-color: #2a5481;
+}
+
+.pedidos-client-nav button:disabled {
+  opacity: 0.5;
+  cursor: not-allowed;
+}
+
+.pedidos-client-nav span {
+  font-size: 0.9rem;
+  color: #334155;
+}

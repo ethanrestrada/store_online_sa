@@ -27,6 +27,7 @@ public sealed class ClienteQueries(IClienteRepository repository) : IClienteQuer
             .Select(c => new ClienteListadoDTO
             {
                 ClienteID = c.ClienteID,
+                Activo = c.Activo,
                 Nombre = c.Nombre
             })
             .ToList();
@@ -71,6 +72,7 @@ public sealed class ClienteQueries(IClienteRepository repository) : IClienteQuer
 
         var itemsDto = items.Select(p => new ClienteListadoDTO
         {
+            Activo = p.Activo,
             ClienteID = p.ClienteID,
             Nombre = p.Nombre,
         });

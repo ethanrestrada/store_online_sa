@@ -19,6 +19,28 @@ namespace StoreOnline.Tests;
 public sealed class SecurityTests
 {
     [Fact]
+    public async Task Employee_profile_uses_token_identity_and_returns_current_data_without_password()
+    {
+        using var factory = new SecurityApiFactory();
+        using var client = CreateClient(factory);
+        foreach (var name in new[] { "employee", "admin" })
+        {
+            client.DefaultRequestHeaders.Authorization = new("Bearer", await Login(client, "Usuarios", name));
+            var user = name == "employee" ? factory.Employee : factory.Admin;
+            user.Nombre = "Updated " + name;
+            using var response = await client.GetAsync("/api/usuarios/actual?userId=999");
+            Assert.Equal(HttpStatusCode.OK, response.StatusCode);
+            var body = await response.Content.ReadFromJsonAsync<JsonElement>();
+            Assert.Equal(user.UsuarioID, body.GetProperty("usuarioID").GetInt32());
+            Assert.Equal(user.Nombre, body.GetProperty("nombre").GetString());
+            Assert.Equal(user.SucursalID, body.GetProperty("sucursal").GetProperty("sucursalID").GetInt32());
+            Assert.False(body.TryGetProperty("contrasena", out _));
+        }
+        client.DefaultRequestHeaders.Authorization = new("Bearer", await Login(client, "Clientes", "customer"));
+        Assert.Equal(HttpStatusCode.Forbidden, (await client.GetAsync("/api/usuarios/actual")).StatusCode);
+    }
+
+    [Fact]
     public async Task Login_requests_are_rate_limited()
     {
         using var factory = new SecurityApiFactory();
@@ -45,7 +67,9 @@ public sealed class SecurityTests
             "POST api/Usuarios/login", "POST api/Clientes/login", "POST api/Clientes",
             "POST api/Clientes/registrar-con-token", "GET api/Productos/{id}/cliente",
             "GET api/Productos/cliente", "GET api/Productos/marcas", "GET api/Productos/categorias",
-            "GET api/Marcas", "GET api/Marcas/con-imagen", "GET api/Categorias"
+            "GET api/Marcas", "GET api/Marcas/con-imagen", "GET api/Categorias",
+            "GET api/tienda/sucursales", "GET api/tienda/productos/{id:int}/disponibilidad",
+            "POST api/tienda/sucursales/{id:int}/disponibilidad", "GET api/tienda/productos"
         }.Select(s => s.ToLowerInvariant()).Order().ToArray();
         Assert.Equal(expected, actual);
     }

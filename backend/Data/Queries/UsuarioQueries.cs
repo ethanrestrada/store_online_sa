@@ -56,6 +56,7 @@ public sealed class UsuarioQueries(IUsuarioRepository repository) : IUsuarioQuer
 
         var itemsDto = items.Select(u => new UsuarioPaginadoDTO
         {
+            Activo = u.Activo,
             UsuarioID = u.UsuarioID,
             Nombre = u.Nombre,
             NombreRol = u.Rol.Nombre,

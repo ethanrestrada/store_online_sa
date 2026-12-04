@@ -1,3 +1,4 @@
+import { saveCustomerSession } from "../../utils/customerSession";
 import { Link, Navigate, useNavigate } from "react-router-dom";
 import useForm from "../../hooks/useForm";
 import { initialFormLogin, validateFormLogin } from "../../utils/clienteUtil";
@@ -8,7 +9,6 @@ import Loader from "../Loader";
 import { useState } from "react";
 import { useDispatch } from "react-redux";
 import { getCustomerId } from "@store/auth";
-import { clientesApi } from "../../api/clientesApi";
 
 function LoginAccount() {
   const [login, { isLoading }] = useLoginMutation();
@@ -20,9 +20,7 @@ function LoginAccount() {
     try {
       setSubmitError("");
       const data = await login(formData).unwrap();
-      localStorage.setItem("token", data.token);
-      localStorage.setItem("user", JSON.stringify(data.usuario));
-      dispatch(clientesApi.util.resetApiState());
+      saveCustomerSession(data, dispatch);
       navigate("/account-info", { replace: true });
     } catch {
       setSubmitError("No se pudo iniciar sesión. Revisa tus credenciales e intenta nuevamente.");

@@ -174,6 +174,116 @@ namespace Data.Migrations
                     b.ToTable("detalle_cotizacion", (string)null);
                 });
 
+            modelBuilder.Entity("Entities.Pedidos.DetallePedido", b =>
+                {
+                    b.Property<int>("DetallePedidoID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("detalle_pedido_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("DetallePedidoID"));
+
+                    b.Property<int>("Cantidad")
+                        .HasColumnType("integer")
+                        .HasColumnName("cantidad");
+
+                    b.Property<string>("NombreProducto")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("nombre_producto");
+
+                    b.Property<int>("PedidoID")
+                        .HasColumnType("integer")
+                        .HasColumnName("pedido_id");
+
+                    b.Property<decimal>("PrecioUnitario")
+                        .HasColumnType("numeric")
+                        .HasColumnName("precio_unitario");
+
+                    b.Property<int>("ProductoID")
+                        .HasColumnType("integer")
+                        .HasColumnName("producto_id");
+
+                    b.Property<decimal>("Subtotal")
+                        .HasColumnType("numeric")
+                        .HasColumnName("subtotal");
+
+                    b.HasKey("DetallePedidoID")
+                        .HasName("pk_detalle_pedido");
+
+                    b.HasIndex("ProductoID")
+                        .HasDatabaseName("ix_detalle_pedido_producto_id");
+
+                    b.HasIndex("PedidoID", "ProductoID")
+                        .IsUnique()
+                        .HasDatabaseName("ix_detalle_pedido_pedido_id_producto_id");
+
+                    b.ToTable("detalle_pedido", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_detalle_pedido_cantidad", "cantidad > 0");
+                        });
+                });
+
+            modelBuilder.Entity("Entities.Pedidos.Pedido", b =>
+                {
+                    b.Property<int>("PedidoID")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("integer")
+                        .HasColumnName("pedido_id");
+
+                    NpgsqlPropertyBuilderExtensions.UseIdentityByDefaultColumn(b.Property<int>("PedidoID"));
+
+                    b.Property<int>("ClienteID")
+                        .HasColumnType("integer")
+                        .HasColumnName("cliente_id");
+
+                    b.Property<string>("Estado")
+                        .IsRequired()
+                        .HasColumnType("text")
+                        .HasColumnName("estado");
+
+                    b.Property<DateTime>("Fecha")
+                        .HasColumnType("timestamp with time zone")
+                        .HasColumnName("fecha");
+
+                    b.Property<Guid>("SolicitudID")
+                        .HasColumnType("uuid")
+                        .HasColumnName("solicitud_id");
+
+                    b.Property<int>("SucursalID")
+                        .HasColumnType("integer")
+                        .HasColumnName("sucursal_id");
+
+                    b.Property<decimal>("TotalEstimado")
+                        .HasColumnType("numeric")
+                        .HasColumnName("total_estimado");
+
+                    b.Property<int?>("VentaID")
+                        .HasColumnType("integer")
+                        .HasColumnName("venta_id");
+
+                    b.HasKey("PedidoID")
+                        .HasName("pk_pedido");
+
+                    b.HasIndex("SucursalID")
+                        .HasDatabaseName("ix_pedido_sucursal_id");
+
+                    b.HasIndex("VentaID")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pedido_venta_id");
+
+                    b.HasIndex("ClienteID", "SolicitudID")
+                        .IsUnique()
+                        .HasDatabaseName("ix_pedido_cliente_id_solicitud_id");
+
+                    b.ToTable("pedido", null, t =>
+                        {
+                            t.HasCheckConstraint("ck_pedido_estado", "estado IN ('PENDIENTE', 'CONVERTIDO', 'ANULADO')");
+
+                            t.HasCheckConstraint("ck_pedido_total", "total_estimado >= 0");
+                        });
+                });
+
             modelBuilder.Entity("Entities.Productos.CategoriaProducto", b =>
                 {
                     b.Property<int>("CategoriaProductoID")
@@ -919,6 +1029,52 @@ namespace Data.Migrations
                         .HasConstraintName("fk_detalle_cotizacion_cotizaciones_cotizacion_id");
                 });
 
+            modelBuilder.Entity("Entities.Pedidos.DetallePedido", b =>
+                {
+                    b.HasOne("Entities.Pedidos.Pedido", null)
+                        .WithMany("Detalles")
+                        .HasForeignKey("PedidoID")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired()
+                        .HasConstraintName("fk_detalle_pedido_pedidos_pedido_id");
+
+                    b.HasOne("Entities.Productos.Producto", null)
+                        .WithMany()
+                        .HasForeignKey("ProductoID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_detalle_pedido_productos_producto_id");
+                });
+
+            modelBuilder.Entity("Entities.Pedidos.Pedido", b =>
+                {
+                    b.HasOne("Entities.Ventas.Cliente", "Cliente")
+                        .WithMany()
+                        .HasForeignKey("ClienteID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pedido_clientes_cliente_id");
+
+                    b.HasOne("Entities.Sucursales.Sucursal", "Sucursal")
+                        .WithMany()
+                        .HasForeignKey("SucursalID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .IsRequired()
+                        .HasConstraintName("fk_pedido_sucursales_sucursal_id");
+
+                    b.HasOne("Entities.Ventas.Venta", "Venta")
+                        .WithMany()
+                        .HasForeignKey("VentaID")
+                        .OnDelete(DeleteBehavior.Restrict)
+                        .HasConstraintName("fk_pedido_ventas_venta_id");
+
+                    b.Navigation("Cliente");
+
+                    b.Navigation("Sucursal");
+
+                    b.Navigation("Venta");
+                });
+
             modelBuilder.Entity("Entities.Productos.Inventario", b =>
                 {
                     b.HasOne("Entities.Productos.Producto", "Producto")
@@ -1115,6 +1271,11 @@ namespace Data.Migrations
                 });
 
             modelBuilder.Entity("Entities.Cotizaciones.Cotizacion", b =>
+                {
+                    b.Navigation("Detalles");
+                });
+
+            modelBuilder.Entity("Entities.Pedidos.Pedido", b =>
                 {
                     b.Navigation("Detalles");
                 });

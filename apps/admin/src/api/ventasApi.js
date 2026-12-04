@@ -4,8 +4,10 @@ import { createApi } from "@reduxjs/toolkit/query/react";
 export const ventasApi = createApi({
   reducerPath: "ventasApi",
   baseQuery,
+  tagTypes: ["Venta"],
   endpoints: (builder) => ({
     getVentas: builder.query({
+      providesTags: ["Venta"],
       query: ({
         pageNumber = 1,
         pageSize = 10,
@@ -28,15 +30,18 @@ export const ventasApi = createApi({
       },
     }),
     getVentaById: builder.query({
+      providesTags: ["Venta"],
       query: (id) => `/ventas/${id}`,
     }),
     getSerie: builder.query({
       query: () => "/ventas/serie",
     }),
     getProductosVenta: builder.query({
+      providesTags: ["Venta"],
       query: (ventaId) => `/detallesventa/${ventaId}`,
     }),
     createVenta: builder.mutation({
+      invalidatesTags: (result, error) => error ? [] : ["Venta"],
       query: (body) => ({
         url: "/ventas",
         method: "POST",
@@ -44,6 +49,7 @@ export const ventasApi = createApi({
       }),
     }),
     updateVenta: builder.mutation({
+      invalidatesTags: (result, error) => error ? [] : ["Venta"],
       query: ({ id, ...ventaActualizada }) => ({
         url: `/ventas/${id}`,
         method: "PUT",

@@ -13,9 +13,13 @@ namespace Business.Services.Productos
         private readonly IProductoQueries _queries;
         private readonly IProductoRepository _repository;
         private readonly BranchAccess _access;
+        private readonly Data.Repositories.Interfaces.ICommerceSession _store;
+        private readonly IInventarioService _inventory;
 
-        public ProductoService(IProductoRepository repository, BranchAccess access, IProductoQueries queries)
+        public ProductoService(IProductoRepository repository, BranchAccess access, IProductoQueries queries, Data.Repositories.Interfaces.ICommerceSession store, IInventarioService inventory)
         {
+            _store = store;
+            _inventory = inventory;
             _queries = queries;
             _access = access;
             _repository = repository;
@@ -66,6 +70,7 @@ namespace Business.Services.Productos
 
         public async Task ActualizarAsync(int id, ProductoAlterDTO productoDTO)
         {
+            await _store.ExecuteAsync(async () => {
             if (id <= 0)
                 throw new ArgumentException("El ID del Producto debe ser un número entero positivo.");
 
@@ -91,6 +96,11 @@ namespace Business.Services.Productos
 
             await _repository.ActualizarAsync(producto);
 
+            if (productoDTO.Inventario is not null)
+                await _inventory.AgregarAsync([new InventarioPostDTO {
+                    ProductoID = id, SucursalID = productoDTO.Inventario.SucursalID, Stock = productoDTO.Inventario.Stock
+                }]);
+            });
         }
 
         public async Task ActivarAsync(int id)

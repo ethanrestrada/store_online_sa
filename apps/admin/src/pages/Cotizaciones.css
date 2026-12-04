@@ -1,0 +1,24 @@
+.admin-quote-back {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.45rem;
+  color: #2a5481;
+  text-decoration: none;
+  font-weight: 500;
+  font-size: 0.95rem;
+  margin-bottom: 1rem;
+}
+
+.admin-quote-back:hover {
+  text-decoration: underline;
+}
+
+.admin-quote-link {
+  color: #2a5481;
+  font-weight: 600;
+  text-decoration: none;
+}
+
+.admin-quote-link:hover {
+  text-decoration: underline;
+}

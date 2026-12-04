@@ -1,6 +1,6 @@
 import assert from "node:assert/strict";
 import test from "node:test";
-import { clearSession, getCustomerId, getToken, hasValidSession } from "../src/index.js";
+import { clearSession, getEmployeeSession, getCustomerId, getToken, hasValidSession } from "../src/index.js";
 
 function storageFor(token) {
   const values = new Map([["user", "{}"], ["cart", "[]"]]);
@@ -66,5 +66,23 @@ for (const [name, payload] of [
     assert.equal(getToken(storage), null);
     assert.equal(storage.getItem("user"), null);
     assert.equal(storage.getItem("cart"), "[]");
+  });
+}
+
+for (const role of ["administrador", "gerente"]) {
+  test(`employee session accepts ${role} and reads branch from current token`, () => {
+    for (const branchId of [1, 2]) {
+      const storage = storageFor(tokenFor({ exp: 200, sub: "7", actor_type: "employee", role, branch_id: String(branchId) }));
+      assert.deepEqual(getEmployeeSession(storage, 100), { id: 7, branchId, role, isAdministrator: role === "administrador" });
+    }
+  });
+}
+for (const patch of [
+  { actor_type: "customer" }, { role: "unknown" }, { exp: 100 }, { exp: undefined },
+  { branch_id: "0" }, { branch_id: undefined }, { sub: "invalid" },
+]) {
+  test(`invalid employee session is rejected: ${JSON.stringify(patch)}`, () => {
+    const storage = storageFor(tokenFor({ exp: 200, sub: "1", actor_type: "employee", role: "gerente", branch_id: "1", ...patch }));
+    assert.equal(getEmployeeSession(storage, 100), null);
   });
 }

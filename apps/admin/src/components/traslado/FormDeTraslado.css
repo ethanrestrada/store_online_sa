@@ -1,0 +1,28 @@
+.transfer-fields {
+  border: 0;
+  padding: 1.5rem;
+  display: grid;
+  gap: 1rem;
+  background: white;
+  border-radius: 0.75rem;
+}
+
+.transfer-fields label {
+  display: flex;
+  flex-direction: column;
+  gap: 0.5rem;
+  flex: 1;
+}
+
+.transfer-fields select,
+.transfer-fields td input {
+  padding: 0.6rem;
+  border: 1px solid #ccc;
+  border-radius: 0.4rem;
+  font: inherit;
+}
+
+.transfer-fields dt { font-weight: bold; }
+.transfer-fields dd { margin: 0 0 0.75rem; }
+.transfer-fields button { padding: 0.6rem 1rem; cursor: pointer; }
+.transfer-fields button:disabled { cursor: default; opacity: 0.6; }

@@ -1,3 +1,4 @@
+import { getEmployeeSession } from "@store/auth";
 import { useLocation, useNavigate } from "react-router-dom";
 import { FontAwesomeIcon } from "@fortawesome/react-fontawesome";
 import {
@@ -22,7 +23,7 @@ function SideBar({ isCollapse, setIsCollapse }) {
   const location = useLocation();
   const isActive = (path) => location.pathname.includes(path);
 
-  const user = JSON.parse(localStorage.getItem("user"));
+  const session = getEmployeeSession();
 
   const handleCollapse = () => setIsCollapse((prev) => !prev);
 
@@ -46,7 +47,7 @@ function SideBar({ isCollapse, setIsCollapse }) {
         </header>
         <div className="sidebar-content">
           <ul className="menu-list">
-            {user.rol.rolID == 2 && (
+            {session && (
               <li className="menu-item" onClick={() => navigate("/dashboard")}>
                 <a
                   className={`menu-link ${
@@ -58,6 +59,12 @@ function SideBar({ isCollapse, setIsCollapse }) {
                 </a>
               </li>
             )}
+            <li className="menu-item" onClick={() => navigate("/categorias")}>
+              <a className={`menu-link ${isActive("/categorias") ? "active" : ""}`}><FontAwesomeIcon icon={faTags} /><span className="menu-label">Categorías</span></a>
+            </li>
+            {session?.isAdministrator && <li className="menu-item" onClick={() => navigate("/sucursales")}>
+              <a className={`menu-link ${isActive("/sucursales") ? "active" : ""}`}><FontAwesomeIcon icon={faBoxOpen} /><span className="menu-label">Sucursales</span></a>
+            </li>}
             <li className="menu-item" onClick={() => navigate("/productos")}>
               <a
                 className={`menu-link ${
@@ -84,7 +91,19 @@ function SideBar({ isCollapse, setIsCollapse }) {
                 <span className="menu-label">Ventas</span>
               </a>
             </li>
-            {user.rol.rolID == 2 && (
+            <li className="menu-item" onClick={() => navigate("/pedidos")}>
+              <a className={`menu-link ${isActive("/pedidos") ? "active" : ""}`}>
+                <FontAwesomeIcon icon={faCashRegister} />
+                <span className="menu-label">Pedidos</span>
+              </a>
+            </li>
+            <li className="menu-item" onClick={() => navigate("/cotizaciones")}>
+              <a className={`menu-link ${isActive("/cotizaciones") ? "active" : ""}`}>
+                <FontAwesomeIcon icon={faClipboardList} />
+                <span className="menu-label">Cotizaciones</span>
+              </a>
+            </li>
+            {session && (
               <li className="menu-item" onClick={() => navigate("/traslados")}>
                 <a
                   className={`menu-link ${
@@ -104,7 +123,7 @@ function SideBar({ isCollapse, setIsCollapse }) {
                 <span className="menu-label">Clientes</span>
               </a>
             </li>
-            {user.rol.rolID == 2 && (
+            {session && (
               <li className="menu-item" onClick={() => navigate("/marcas")}>
                 <a
                   className={`menu-link ${isActive("/marcas") ? "active" : ""}`}
@@ -114,7 +133,7 @@ function SideBar({ isCollapse, setIsCollapse }) {
                 </a>
               </li>
             )}
-            {user.rol.rolID == 2 && (
+            {session?.isAdministrator && (
               <li className="menu-item" onClick={() => navigate("/usuarios")}>
                 <a
                   className={`menu-link ${

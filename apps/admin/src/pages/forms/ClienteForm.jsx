@@ -1,3 +1,4 @@
+import { passwordError, requirePassword } from "../../utils/maintenanceWorkflow";
 import { initialForm, validateForm, fields } from "../../utils/clienteUtil";
 import ObjectForm from "../../components/collection/ObjectForm";
 import IconModal from "../../components/IconModal";
@@ -23,7 +24,7 @@ function ClienteForm() {
 
   const isEditPage = Boolean(id && location.pathname.includes("/edit"));
 
-  const { data: clienteEdit = {}, isLoading } = useGetClienteByIdQuery(id, {
+  const { data: clienteEdit = {}, isLoading, isError, refetch } = useGetClienteByIdQuery(id, {
     skip: !id,
   });
 
@@ -43,6 +44,8 @@ function ClienteForm() {
     };
   }, [clienteEdit, isLoading, isEditPage]);
 
+  if (isError) return <p role="alert">No se pudo consultar el cliente. <button onClick={refetch}>Reintentar</button></p>;
+
   if (isLoading || !clienteEdit) {
     return <Loader />;
   }
@@ -50,23 +53,13 @@ function ClienteForm() {
   const onSubmit = async (form) => {
     try {
       setIsLoadingAction(true);
+      const payload = { ...form, contrasena: requirePassword(form.contrasena, isEditPage) };
       if (isEditPage) {
-        if (form.contrasena && form.contrasena.length < 6) {
-          setModalMessage("La nueva contraseña no puede ser menor a 6 digitos");
-          setShowModal(true);
-        }
-        await updateCliente({ id, ...form }).unwrap();
+        await updateCliente({ id, ...payload }).unwrap();
       } else {
-        if (!form.contrasena.trim()) {
-          setModalMessage("La contraseña es obligatoria.");
-          setShowModal(true);
-        } else if (form.contrasena.length < 6) {
-          setModalMessage("La contraseña no puede ser menor a 6 digitos");
-          setShowModal(true);
-        }
-        await createCliente(form).unwrap();
+        await createCliente(payload).unwrap();
         Object.assign(form, initialForm);
-        setIsReset(true);
+        setIsReset(prev => !prev);
       }
       setIsSuccess(true);
     } catch (err) {
@@ -84,11 +77,12 @@ function ClienteForm() {
         title="Cliente"
         fields={fields}
         initialForm={initialValues}
-        validateForm={validateForm}
+        validateForm={form => ({ ...validateForm(form), ...(passwordError(form.contrasena, isEditPage) ? { contrasena: passwordError(form.contrasena, isEditPage) } : {}) })}
         isEditPage={isEditPage}
         onSubmit={onSubmit}
         imageConfig={false}
         isReset={isReset}
+        disabled={isLoadingAction}
       />
       {isLoadingAction && <FormLoader />}
       {showModal && (

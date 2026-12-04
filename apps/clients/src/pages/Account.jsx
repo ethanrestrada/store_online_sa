@@ -1,7 +1,1 @@
-import "./Account.css";
-
-function Account() {
-  return <></>;
-}
-
-export default Account;
+export { default } from "../components/account/AccountInfo";

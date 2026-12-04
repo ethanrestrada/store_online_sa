@@ -16,6 +16,10 @@
 
     public class VentaGetDTO
     {
+        public int VentaID { get; set; }
+        public int SucursalID { get; set; }
+        public decimal Total { get; set; }
+        public List<DetalleVentaPaginadoDTO> Detalles { get; set; } = [];
         public string Serie { get; set; } = string.Empty;
         public DateTime Fecha { get; set; }
         public string Estado { get; set; } = string.Empty;
@@ -31,6 +35,8 @@
 
     public class VentaPutDTO
     {
+        // Null preserves the state-only contract. A supplied list replaces all active lines atomically.
+        public List<ProductoCantidadDTO>? Detalles { get; set; }
         public decimal Total { get; set; }
         public int UsuarioID { get; set; }
         public string Estado { get; set; } = string.Empty;

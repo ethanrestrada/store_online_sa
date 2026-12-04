@@ -1,16 +1,15 @@
-const user = JSON.parse(localStorage.getItem("user"));
-const sucursalID = user?.sucursal.sucursalID;
+import { getEmployeeSession } from "@store/auth";
 
 export const headers = ["#", "Nombre", ""];
 
-export const initialFilter = {
+export const getInitialFilter = () => ({
   pageNumber: 1,
   pageSize: 10,
   orderBy: "nombre asc",
   busqueda: null,
   filtro: "activo",
-  sucursalID,
-};
+  sucursalID: getEmployeeSession()?.branchId,
+});
 
 export const initialForm = {
   nombre: "",
@@ -99,7 +98,7 @@ export const fields = [
     label: "Contraseña",
     iconName: "lock",
     name: "contrasena",
-    type: "text",
+    type: "password",
   },
 ];
 
